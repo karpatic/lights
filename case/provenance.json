@@ -1,0 +1,928 @@
+{
+  "status": "PROTOTYPE / physical-fit unverified",
+  "source": "hardware/compact-esp32-s3-led-controller-v2/candidates/2026-09-28-repack-passives/native/pcb-routed.json",
+  "source_sha256": "5cf07e392269e7fed35ec5da9cbcaf54ea9487624122c120d55bd62954b5b959",
+  "pcb_uuid": "c1edde0ca79ee9ffbe697d95777acf22",
+  "easyeda_unit_mm": 0.254,
+  "native_origin": [
+    4000.0,
+    3400.0
+  ],
+  "outline_track": "fresh_outline",
+  "outline_layer": 10,
+  "outline_polygon_mm": [
+    [
+      1.499997,
+      0.0
+    ],
+    [
+      18.4999884,
+      0.0
+    ],
+    [
+      18.4999884,
+      22.0000068
+    ],
+    [
+      0.0,
+      22.0000068
+    ],
+    [
+      0.0,
+      1.499997
+    ]
+  ],
+  "carrier_mm": [
+    18.4999884,
+    22.0000068
+  ],
+  "carrier_area_mm2": 405.8748750999166,
+  "module_bounds_mm": [
+    1.5499842,
+    -5.0531268,
+    17.050004,
+    15.446883
+  ],
+  "board_module_xy_mm": [
+    18.4999884,
+    27.053133600000002
+  ],
+  "antenna_bounds_mm": [
+    1.5499842,
+    -5.0531268,
+    17.050004,
+    0
+  ],
+  "xy_basis": "Actual outline vertices and closed module footprint body track, excluding stroke width. Other bodies conservatively union native pads with both orientations of available L/W metadata; library silk is not a certified courtyard.",
+  "parts": [
+    {
+      "reference": "C1",
+      "footprint_id": "gge37153",
+      "side": 2,
+      "manufacturer": "muRata(\u6751\u7530)",
+      "manufacturer_part": "GRM188R61A105KA61D",
+      "supplier_part": "C86012",
+      "model": "C0603_L1.6-W0.8-H0.8",
+      "model_dimensions_mm": {
+        "L": 1.6,
+        "W": 0.8,
+        "H": 0.8
+      },
+      "native_rotation_deg": 180.0,
+      "pad_bounds_mm": [
+        15.8999936,
+        2.5499822,
+        18.0999892,
+        3.4500058
+      ],
+      "envelope_bounds_mm": [
+        15.8999936,
+        2.199994,
+        18.0999892,
+        3.799994
+      ],
+      "nominal_height_mm": 0.8,
+      "screen_height_mm": 0.8,
+      "height_basis": "native 3DModel H; assembly tolerance provisional"
+    },
+    {
+      "reference": "C2",
+      "footprint_id": "gge37465",
+      "side": 2,
+      "manufacturer": "YAGEO",
+      "manufacturer_part": "CC0603KRX7R9BB104",
+      "supplier_part": "C14663",
+      "model": "C0603_L1.6-W0.8-H0.8",
+      "model_dimensions_mm": {
+        "L": 1.6,
+        "W": 0.8,
+        "H": 0.8
+      },
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        1.6999966,
+        14.6499834,
+        3.8999922,
+        15.550007
+      ],
+      "envelope_bounds_mm": [
+        1.6999966,
+        14.2999952,
+        3.8999922,
+        15.8999952
+      ],
+      "nominal_height_mm": 0.8,
+      "screen_height_mm": 0.8,
+      "height_basis": "native 3DModel H; assembly tolerance provisional"
+    },
+    {
+      "reference": "C4",
+      "footprint_id": "gge37597",
+      "side": 2,
+      "manufacturer": "YAGEO",
+      "manufacturer_part": "CC0603KRX7R9BB104",
+      "supplier_part": "C14663",
+      "model": "C0603_L1.6-W0.8-H0.8",
+      "model_dimensions_mm": {
+        "L": 1.6,
+        "W": 0.8,
+        "H": 0.8
+      },
+      "native_rotation_deg": 180.0,
+      "pad_bounds_mm": [
+        10.4000046,
+        14.849983,
+        12.6000002,
+        15.7500066
+      ],
+      "envelope_bounds_mm": [
+        10.4000046,
+        14.4999948,
+        12.6000002,
+        16.0999948
+      ],
+      "nominal_height_mm": 0.8,
+      "screen_height_mm": 0.8,
+      "height_basis": "native 3DModel H; assembly tolerance provisional"
+    },
+    {
+      "reference": "C6",
+      "footprint_id": "gge37741",
+      "side": 2,
+      "manufacturer": "YAGEO",
+      "manufacturer_part": "CC0603KRX7R9BB104",
+      "supplier_part": "C14663",
+      "model": "C0603_L1.6-W0.8-H0.8",
+      "model_dimensions_mm": {
+        "L": 1.6,
+        "W": 0.8,
+        "H": 0.8
+      },
+      "native_rotation_deg": 180.0,
+      "pad_bounds_mm": [
+        10.6000042,
+        10.2499922,
+        12.7999998,
+        11.1500158
+      ],
+      "envelope_bounds_mm": [
+        10.6000042,
+        9.900004,
+        12.7999998,
+        11.500004
+      ],
+      "nominal_height_mm": 0.8,
+      "screen_height_mm": 0.8,
+      "height_basis": "native 3DModel H; assembly tolerance provisional"
+    },
+    {
+      "reference": "C8",
+      "footprint_id": "gge37885",
+      "side": 2,
+      "manufacturer": "YAGEO",
+      "manufacturer_part": "CC0603KRX7R9BB104",
+      "supplier_part": "C14663",
+      "model": "C0603_L1.6-W0.8-H0.8",
+      "model_dimensions_mm": {
+        "L": 1.6,
+        "W": 0.8,
+        "H": 0.8
+      },
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        1.8999962,
+        2.5499822,
+        4.0999918,
+        3.4500058
+      ],
+      "envelope_bounds_mm": [
+        1.8999962,
+        2.199994,
+        4.0999918,
+        3.799994
+      ],
+      "nominal_height_mm": 0.8,
+      "screen_height_mm": 0.8,
+      "height_basis": "native 3DModel H; assembly tolerance provisional"
+    },
+    {
+      "reference": "C3",
+      "footprint_id": "gge37537",
+      "side": 2,
+      "manufacturer": "SAMSUNG(\u4e09\u661f)",
+      "manufacturer_part": "CL21A106KAYNNNE",
+      "supplier_part": "C15850",
+      "model": "C0805_L2.0-W1.3-H1.3",
+      "model_dimensions_mm": {
+        "L": 2.0,
+        "W": 1.3,
+        "H": 1.3
+      },
+      "native_rotation_deg": 180.0,
+      "pad_bounds_mm": [
+        12.7949706,
+        13.1249928,
+        16.2050222,
+        14.4750028
+      ],
+      "envelope_bounds_mm": [
+        12.7949706,
+        12.7999978,
+        16.2050222,
+        14.7999978
+      ],
+      "nominal_height_mm": 1.3,
+      "screen_height_mm": 1.3,
+      "height_basis": "native 3DModel H; assembly tolerance provisional"
+    },
+    {
+      "reference": "C5",
+      "footprint_id": "gge37669",
+      "side": 2,
+      "manufacturer": "SAMSUNG(\u4e09\u661f)",
+      "manufacturer_part": "CL21A106KAYNNNE",
+      "supplier_part": "C15850",
+      "model": "C0805_L2.0-W1.3-H1.3",
+      "model_dimensions_mm": {
+        "L": 2.0,
+        "W": 1.3,
+        "H": 1.3
+      },
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        6.2949836,
+        10.8249974,
+        9.7050352,
+        12.1750074
+      ],
+      "envelope_bounds_mm": [
+        6.2949836,
+        10.5000024,
+        9.7050352,
+        12.5000024
+      ],
+      "nominal_height_mm": 1.3,
+      "screen_height_mm": 1.3,
+      "height_basis": "native 3DModel H; assembly tolerance provisional"
+    },
+    {
+      "reference": "C7",
+      "footprint_id": "gge37813",
+      "side": 2,
+      "manufacturer": "muRata(\u6751\u7530)",
+      "manufacturer_part": "GRM21BR61A226ME44L",
+      "supplier_part": "C441864",
+      "model": "C0805_L2.0-W1.3-H1.3",
+      "model_dimensions_mm": {
+        "L": 2.0,
+        "W": 1.3,
+        "H": 1.3
+      },
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        4.7949866,
+        4.0249856,
+        8.2050382,
+        5.3749956
+      ],
+      "envelope_bounds_mm": [
+        4.7949866,
+        3.6999906,
+        8.2050382,
+        5.6999906
+      ],
+      "nominal_height_mm": 1.3,
+      "screen_height_mm": 1.3,
+      "height_basis": "native 3DModel H; assembly tolerance provisional"
+    },
+    {
+      "reference": "D1",
+      "footprint_id": "gge36652",
+      "side": 2,
+      "manufacturer": "TI(\u5fb7\u5dde\u4eea\u5668)",
+      "manufacturer_part": "TPD1E10B06DYAR",
+      "supplier_part": "C3712135",
+      "model": "SOD-523_L1.2-W0.8-LS1.6-BI",
+      "model_dimensions_mm": {
+        "L": 1.2,
+        "W": 0.8
+      },
+      "native_rotation_deg": 180.0,
+      "pad_bounds_mm": [
+        15.950057,
+        12.1000012,
+        18.0499258,
+        12.5000004
+      ],
+      "envelope_bounds_mm": [
+        15.950057,
+        11.7000008,
+        18.0499258,
+        12.9000008
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 2.0,
+      "height_basis": "provisional; no native H metadata"
+    },
+    {
+      "reference": "D2",
+      "footprint_id": "gge37396",
+      "side": 2,
+      "manufacturer": "TI(\u5fb7\u5dde\u4eea\u5668)",
+      "manufacturer_part": "TPD1E10B06DYAR",
+      "supplier_part": "C3712135",
+      "model": "SOD-523_L1.2-W0.8-LS1.6-BI",
+      "model_dimensions_mm": {
+        "L": 1.2,
+        "W": 0.8
+      },
+      "native_rotation_deg": 180.0,
+      "pad_bounds_mm": [
+        4.750054,
+        18.0999892,
+        6.8499228,
+        18.4999884
+      ],
+      "envelope_bounds_mm": [
+        4.750054,
+        17.6999888,
+        6.8499228,
+        18.8999888
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 2.0,
+      "height_basis": "provisional; no native H metadata"
+    },
+    {
+      "reference": "F1",
+      "footprint_id": "gge36592",
+      "side": 2,
+      "manufacturer": "BHFUSE(\u4f70\u5b8f)",
+      "manufacturer_part": "BSMD1812-300-16V",
+      "supplier_part": "C883162",
+      "model": "F1812_L4.5-W3.2-H1.0",
+      "model_dimensions_mm": {
+        "L": 4.5,
+        "W": 3.2,
+        "H": 1.0
+      },
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        12.943332,
+        14.7503896,
+        18.0566568,
+        18.2495952
+      ],
+      "envelope_bounds_mm": [
+        12.943332,
+        14.2499924,
+        18.0566568,
+        18.7499924
+      ],
+      "nominal_height_mm": 1.0,
+      "screen_height_mm": 1.0,
+      "height_basis": "native 3DModel H; assembly tolerance provisional"
+    },
+    {
+      "reference": "L1",
+      "footprint_id": "gge36706",
+      "side": 2,
+      "manufacturer": "muRata(\u6751\u7530)",
+      "manufacturer_part": "BLM21PG221SN1D",
+      "supplier_part": "C85840",
+      "model": "L0805_L2.0-W1.6-H0.9",
+      "model_dimensions_mm": {
+        "L": 2.0,
+        "W": 1.6,
+        "H": 0.9
+      },
+      "native_rotation_deg": 90.0,
+      "pad_bounds_mm": [
+        10.3115618,
+        11.467465,
+        11.6885212,
+        14.5325338
+      ],
+      "envelope_bounds_mm": [
+        10.0000034,
+        11.467465,
+        12.0000034,
+        14.5325338
+      ],
+      "nominal_height_mm": 0.9,
+      "screen_height_mm": 0.9,
+      "height_basis": "native 3DModel H; assembly tolerance provisional"
+    },
+    {
+      "reference": "R1",
+      "footprint_id": "gge37099",
+      "side": 2,
+      "manufacturer": "UNI-ROYAL(Uniroyal Elec)",
+      "manufacturer_part": "0603WAF1002T5E",
+      "supplier_part": "C25804",
+      "model": "R0603",
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 180.0,
+      "pad_bounds_mm": [
+        13.2435092,
+        2.5679908,
+        15.556484,
+        3.4319972
+      ],
+      "envelope_bounds_mm": [
+        13.2435092,
+        2.5679908,
+        15.556484,
+        3.4319972
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 2.0,
+      "height_basis": "provisional; no native H metadata"
+    },
+    {
+      "reference": "R2",
+      "footprint_id": "gge37225",
+      "side": 2,
+      "manufacturer": "UNI-ROYAL(Uniroyal Elec)",
+      "manufacturer_part": "0603WAF1002T5E",
+      "supplier_part": "C25804",
+      "model": "R0603",
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        4.3435016,
+        2.5679908,
+        6.6564764,
+        3.4319972
+      ],
+      "envelope_bounds_mm": [
+        4.3435016,
+        2.5679908,
+        6.6564764,
+        3.4319972
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 2.0,
+      "height_basis": "provisional; no native H metadata"
+    },
+    {
+      "reference": "R3",
+      "footprint_id": "gge37279",
+      "side": 2,
+      "manufacturer": "UNI-ROYAL(Uniroyal Elec)",
+      "manufacturer_part": "0603WAF1003T5E",
+      "supplier_part": "C25803",
+      "model": "R0603",
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        1.8435066,
+        11.0679992,
+        4.1564814,
+        11.9320056
+      ],
+      "envelope_bounds_mm": [
+        1.8435066,
+        11.0679992,
+        4.1564814,
+        11.9320056
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 2.0,
+      "height_basis": "provisional; no native H metadata"
+    },
+    {
+      "reference": "R4",
+      "footprint_id": "gge37342",
+      "side": 2,
+      "manufacturer": "YAGEO(\u56fd\u5de8)",
+      "manufacturer_part": "RC0603FR-0733RL",
+      "supplier_part": "C108661",
+      "model": "R0603",
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 180.0,
+      "pad_bounds_mm": [
+        4.643501,
+        15.9679894,
+        6.9564758,
+        16.8319958
+      ],
+      "envelope_bounds_mm": [
+        4.643501,
+        15.9679894,
+        6.9564758,
+        16.8319958
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 2.0,
+      "height_basis": "provisional; no native H metadata"
+    },
+    {
+      "reference": "U2",
+      "footprint_id": "gge36769",
+      "side": 2,
+      "manufacturer": "DIODES(\u7f8e\u53f0)",
+      "manufacturer_part": "AP2112K-3.3TRG1",
+      "supplier_part": "C51118",
+      "model": "SOT-25-5_L2.9-W1.6-P0.95-LS2.8-BL",
+      "model_dimensions_mm": {
+        "L": 2.9,
+        "W": 1.6
+      },
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        1.7391126,
+        6.1475366,
+        4.2609262,
+        9.8524822
+      ],
+      "envelope_bounds_mm": [
+        1.549994,
+        6.1475366,
+        4.449994,
+        9.8524822
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 2.0,
+      "height_basis": "provisional; no native H metadata"
+    },
+    {
+      "reference": "U3",
+      "footprint_id": "gge36892",
+      "side": 2,
+      "manufacturer": "TI(\u5fb7\u5dde\u4eea\u5668)",
+      "manufacturer_part": "SN74AHCT1G125DCKR",
+      "supplier_part": "C350557",
+      "model": "SC-70-5_L2.0-W1.3-P0.65-LS2.1-BL",
+      "model_dimensions_mm": {
+        "L": 2.0,
+        "W": 1.3
+      },
+      "native_rotation_deg": 180.0,
+      "pad_bounds_mm": [
+        4.1749218,
+        12.4750322,
+        5.8249566,
+        15.5250134
+      ],
+      "envelope_bounds_mm": [
+        3.99999,
+        12.4750322,
+        5.99999,
+        15.5250134
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 2.0,
+      "height_basis": "provisional; no native H metadata"
+    },
+    {
+      "reference": "U4",
+      "footprint_id": "gge37957",
+      "side": 2,
+      "manufacturer": "User installed",
+      "manufacturer_part": "TP_5V",
+      "supplier_part": null,
+      "model": null,
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        16.3999926,
+        9.4000066,
+        17.5999902,
+        10.6000042
+      ],
+      "envelope_bounds_mm": [
+        16.3999926,
+        9.4000066,
+        17.5999902,
+        10.6000042
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 0,
+      "height_basis": "bare custom pad; no installed connector body"
+    },
+    {
+      "reference": "U5",
+      "footprint_id": "gge37999",
+      "side": 2,
+      "manufacturer": "User installed",
+      "manufacturer_part": "TP_GND",
+      "supplier_part": null,
+      "model": null,
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        13.3999986,
+        9.4000066,
+        14.5999962,
+        10.6000042
+      ],
+      "envelope_bounds_mm": [
+        13.3999986,
+        9.4000066,
+        14.5999962,
+        10.6000042
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 0,
+      "height_basis": "bare custom pad; no installed connector body"
+    },
+    {
+      "reference": "U6",
+      "footprint_id": "gge38041",
+      "side": 2,
+      "manufacturer": "User installed",
+      "manufacturer_part": "TP_TX",
+      "supplier_part": null,
+      "model": null,
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        16.3999926,
+        5.3999892,
+        17.5999902,
+        6.6000122
+      ],
+      "envelope_bounds_mm": [
+        16.3999926,
+        5.3999892,
+        17.5999902,
+        6.6000122
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 0,
+      "height_basis": "bare custom pad; no installed connector body"
+    },
+    {
+      "reference": "U7",
+      "footprint_id": "gge38083",
+      "side": 2,
+      "manufacturer": "User installed",
+      "manufacturer_part": "TP_RX",
+      "supplier_part": null,
+      "model": null,
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        16.3999926,
+        7.4000106,
+        17.5999902,
+        8.6000082
+      ],
+      "envelope_bounds_mm": [
+        16.3999926,
+        7.4000106,
+        17.5999902,
+        8.6000082
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 0,
+      "height_basis": "bare custom pad; no installed connector body"
+    },
+    {
+      "reference": "U8",
+      "footprint_id": "gge38125",
+      "side": 2,
+      "manufacturer": "User installed",
+      "manufacturer_part": "TP_EN",
+      "supplier_part": null,
+      "model": null,
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        13.3999986,
+        5.3999892,
+        14.5999962,
+        6.6000122
+      ],
+      "envelope_bounds_mm": [
+        13.3999986,
+        5.3999892,
+        14.5999962,
+        6.6000122
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 0,
+      "height_basis": "bare custom pad; no installed connector body"
+    },
+    {
+      "reference": "U9",
+      "footprint_id": "gge38167",
+      "side": 2,
+      "manufacturer": "User installed",
+      "manufacturer_part": "TP_BOOT",
+      "supplier_part": null,
+      "model": null,
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        13.3999986,
+        7.4000106,
+        14.5999962,
+        8.6000082
+      ],
+      "envelope_bounds_mm": [
+        13.3999986,
+        7.4000106,
+        14.5999962,
+        8.6000082
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 0,
+      "height_basis": "bare custom pad; no installed connector body"
+    },
+    {
+      "reference": "CN1",
+      "footprint_id": "gge36538",
+      "side": 1,
+      "manufacturer": "User installed",
+      "manufacturer_part": "J_5V_IN",
+      "supplier_part": null,
+      "model": null,
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        9.99998,
+        19.500088,
+        17.999964,
+        21.500084
+      ],
+      "envelope_bounds_mm": [
+        9.99998,
+        19.500088,
+        17.999964,
+        21.500084
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 0,
+      "height_basis": "bare custom pad; no installed connector body"
+    },
+    {
+      "reference": "CN2",
+      "footprint_id": "gge37012",
+      "side": 1,
+      "manufacturer": "User installed",
+      "manufacturer_part": "J_LED",
+      "supplier_part": null,
+      "model": null,
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        0.999998,
+        19.500088,
+        8.999982,
+        21.500084
+      ],
+      "envelope_bounds_mm": [
+        0.999998,
+        19.500088,
+        8.999982,
+        21.500084
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 0,
+      "height_basis": "bare custom pad; no installed connector body"
+    },
+    {
+      "reference": "U1",
+      "footprint_id": "gge35416",
+      "side": 1,
+      "manufacturer": "ESPRESSIF(\u4e50\u946b)",
+      "manufacturer_part": "ESP32-S3-MINI-1-N8",
+      "supplier_part": "C2913206",
+      "model": "BULETM-SMD_ESP32-S3-MINI-1-N8",
+      "model_dimensions_mm": {},
+      "native_rotation_deg": 0.0,
+      "pad_bounds_mm": [
+        1.8499836,
+        0.3218942,
+        16.6500048,
+        15.1718772
+      ],
+      "envelope_bounds_mm": [
+        1.5499842,
+        -5.0531268,
+        17.050004,
+        15.446883
+      ],
+      "nominal_height_mm": null,
+      "screen_height_mm": 3.0,
+      "height_basis": "provisional; no native H metadata"
+    }
+  ],
+  "cable_pads": [
+    {
+      "reference": "CN1",
+      "number": "1",
+      "net": "5V_IN",
+      "center_mm": [
+        16.999966,
+        20.500086
+      ],
+      "pad_diameter_mm": 1.9999959999999999,
+      "hole_diameter_mm": 1.1999976
+    },
+    {
+      "reference": "CN1",
+      "number": "2",
+      "net": "GND",
+      "center_mm": [
+        10.999978,
+        20.500086
+      ],
+      "pad_diameter_mm": 1.9999959999999999,
+      "hole_diameter_mm": 1.1999976
+    },
+    {
+      "reference": "CN2",
+      "number": "1",
+      "net": "5V_LED",
+      "center_mm": [
+        7.999984,
+        20.500086
+      ],
+      "pad_diameter_mm": 1.9999959999999999,
+      "hole_diameter_mm": 1.1999976
+    },
+    {
+      "reference": "CN2",
+      "number": "3",
+      "net": "GND",
+      "center_mm": [
+        1.999996,
+        20.500086
+      ],
+      "pad_diameter_mm": 1.9999959999999999,
+      "hole_diameter_mm": 1.1999976
+    },
+    {
+      "reference": "CN2",
+      "number": "2",
+      "net": "LED_DATA",
+      "center_mm": [
+        4.99999,
+        20.500086
+      ],
+      "pad_diameter_mm": 1.9999959999999999,
+      "hole_diameter_mm": 1.1999976
+    }
+  ],
+  "fixture_pads": [
+    {
+      "reference": "U4",
+      "net": "5V_LOGIC",
+      "center_mm": [
+        16.999966,
+        9.99998
+      ]
+    },
+    {
+      "reference": "U5",
+      "net": "GND",
+      "center_mm": [
+        13.999972,
+        9.99998
+      ]
+    },
+    {
+      "reference": "U6",
+      "net": "UART_TX",
+      "center_mm": [
+        16.999966,
+        5.999988
+      ]
+    },
+    {
+      "reference": "U7",
+      "net": "UART_RX",
+      "center_mm": [
+        16.999966,
+        7.999984
+      ]
+    },
+    {
+      "reference": "U8",
+      "net": "ESP_EN",
+      "center_mm": [
+        13.999972,
+        5.999988
+      ]
+    },
+    {
+      "reference": "U9",
+      "net": "BOOT",
+      "center_mm": [
+        13.999972,
+        7.999984
+      ]
+    }
+  ],
+  "provisional": {
+    "pcb_thickness_mm": 1.6,
+    "solder_allowance_mm": 0.25,
+    "component_xy_margin_mm": 0.25,
+    "missing_bottom_height_mm": 2.0,
+    "missing_module_height_mm": 3.0,
+    "connector_intent": "soldered pigtails only; connector housings excluded"
+  }
+}

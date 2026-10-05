@@ -1,0 +1,385 @@
+{
+  "status": "PASS - geometry screens only; physical fit unverified",
+  "freecad_version": "0.20.2",
+  "gui_up": 0,
+  "source_sha256": "5cf07e392269e7fed35ec5da9cbcaf54ea9487624122c120d55bd62954b5b959",
+  "geometry": {
+    "base": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 4110.533267303869,
+      "bounds_mm": [
+        34.699988399999995,
+        37.253133600000005,
+        10.7
+      ]
+    },
+    "lid": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 2365.019399761232,
+      "bounds_mm": [
+        34.699988399999995,
+        37.253133600000005,
+        5.6
+      ]
+    },
+    "assembly_intersection_mm3": 0.0,
+    "pcb_intersection_mm3": 0.0,
+    "component_clearance": [
+      {
+        "reference": "C1",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.1500060000000003
+      },
+      {
+        "reference": "C2",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 1.8124598588753915
+      },
+      {
+        "reference": "C4",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 2.1999999999999997
+      },
+      {
+        "reference": "C6",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 2.1999999999999997
+      },
+      {
+        "reference": "C8",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.9499961999999997
+      },
+      {
+        "reference": "C3",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 1.6999999999999997
+      },
+      {
+        "reference": "C5",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 1.6999999999999997
+      },
+      {
+        "reference": "C7",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 1.6999999999999997
+      },
+      {
+        "reference": "D1",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.9999999999999996
+      },
+      {
+        "reference": "D2",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.9999999999999996
+      },
+      {
+        "reference": "F1",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.9933316000000012
+      },
+      {
+        "reference": "L1",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 2.0999999999999996
+      },
+      {
+        "reference": "R1",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.9999999999999996
+      },
+      {
+        "reference": "R2",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.9999999999999996
+      },
+      {
+        "reference": "R3",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.9999999999999996
+      },
+      {
+        "reference": "R4",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.9999999999999996
+      },
+      {
+        "reference": "U2",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.9999999999999996
+      },
+      {
+        "reference": "U3",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.9999999999999996
+      },
+      {
+        "reference": "U1",
+        "padded_xy_mm": 0.25,
+        "intersection_mm3": 0.0,
+        "minimum_gap_mm": 0.19998419999999983
+      }
+    ],
+    "pad_access": [
+      {
+        "reference": "U4",
+        "intersection_mm3": 0.0
+      },
+      {
+        "reference": "U5",
+        "intersection_mm3": 0.0
+      },
+      {
+        "reference": "U6",
+        "intersection_mm3": 0.0
+      },
+      {
+        "reference": "U7",
+        "intersection_mm3": 0.0
+      },
+      {
+        "reference": "U8",
+        "intersection_mm3": 0.0
+      },
+      {
+        "reference": "U9",
+        "intersection_mm3": 0.0
+      },
+      {
+        "reference": "CN1",
+        "number": "1",
+        "direction": "above with lid removed",
+        "intersection_mm3": 0.0
+      },
+      {
+        "reference": "CN1",
+        "number": "2",
+        "direction": "above with lid removed",
+        "intersection_mm3": 0.0
+      },
+      {
+        "reference": "CN2",
+        "number": "1",
+        "direction": "above with lid removed",
+        "intersection_mm3": 0.0
+      },
+      {
+        "reference": "CN2",
+        "number": "3",
+        "direction": "above with lid removed",
+        "intersection_mm3": 0.0
+      },
+      {
+        "reference": "CN2",
+        "number": "2",
+        "direction": "above with lid removed",
+        "intersection_mm3": 0.0
+      }
+    ],
+    "antenna_metal_intersection_mm3": 0.0,
+    "antenna_metal_gap_mm": 15.06722767821776,
+    "hardware_enclosure_intersection_mm3": 0.0,
+    "board_support": {
+      "ledge_contact_areas_mm2": {
+        "HeadLeft": 0.5600000000000002,
+        "HeadRight": 0.5599999999999993,
+        "FootLeft": 0.5600000000000002
+      },
+      "top_retention_gap_mm": 0.25,
+      "edge_stop_gap_mm": 0.2,
+      "foot_stop_gap_mm": 0.25,
+      "chamfer_key_gap_mm": 0.4242619473915849
+    }
+  },
+  "stl": {
+    "base.stl": {
+      "coordinate_quantization_mm": 1e-06,
+      "facets": 1310,
+      "components": 1,
+      "watertight": true,
+      "finite": true,
+      "non_manifold": false,
+      "invalid_neighbourhood": false,
+      "inconsistent_orientation": false,
+      "volume_mm3": 4109.9912109375
+    },
+    "lid.stl": {
+      "coordinate_quantization_mm": 1e-06,
+      "facets": 776,
+      "components": 1,
+      "watertight": true,
+      "finite": true,
+      "non_manifold": false,
+      "invalid_neighbourhood": false,
+      "inconsistent_orientation": false,
+      "volume_mm3": 2365.080322265625
+    },
+    "print-layout.stl": {
+      "coordinate_quantization_mm": 1e-06,
+      "facets": 2086,
+      "components": 2,
+      "watertight": true,
+      "finite": true,
+      "non_manifold": false,
+      "invalid_neighbourhood": false,
+      "inconsistent_orientation": false,
+      "volume_mm3": 6475.07568359375
+    }
+  },
+  "step_roundtrip": {
+    "valid": true,
+    "solids": 2,
+    "volume_mm3": 6475.552667065215,
+    "bounds_mm": [
+      34.6999884,
+      37.2531336,
+      12.3
+    ]
+  },
+  "dimensions_mm": {
+    "OuterWidth": 34.699988399999995,
+    "OuterLength": 37.253133600000005,
+    "TotalHeight": 12.299999999999999,
+    "Wall": 1.6,
+    "Floor": 1.6,
+    "Cap": 1.6,
+    "BoardZ": 4.85,
+    "BoardTop": 6.449999999999999,
+    "SeamZ": 10.7
+  },
+  "parameter_recompute": {
+    "reopened_native_document": true,
+    "proxy_required": false,
+    "edit": "Dims.Wall 1.6 -> 2.0 mm",
+    "before": {
+      "width_mm": 34.699988399999995,
+      "base_volume_mm3": 4110.533267303869,
+      "lid_volume_mm3": 2365.019399761232
+    },
+    "after": {
+      "width_mm": 35.4999884,
+      "base_volume_mm3": 4687.669991623873,
+      "lid_volume_mm3": 2458.143395921232
+    },
+    "saved_artifact_kept_at_default": true
+  },
+  "serialization": {
+    "native_xml_and_step_private_tokens_absent": true,
+    "fcstd_members": [
+      "Document.xml",
+      "GuiDocument.xml",
+      "PartShape.brp",
+      "PartShape1.brp",
+      "PartShape10.brp",
+      "PartShape11.brp",
+      "PartShape12.brp",
+      "PartShape13.brp",
+      "PartShape14.brp",
+      "PartShape15.brp",
+      "PartShape16.brp",
+      "PartShape17.brp",
+      "PartShape18.brp",
+      "PartShape19.brp",
+      "PartShape2.brp",
+      "PartShape20.brp",
+      "PartShape21.brp",
+      "PartShape22.brp",
+      "PartShape23.brp",
+      "PartShape24.brp",
+      "PartShape25.brp",
+      "PartShape26.brp",
+      "PartShape27.brp",
+      "PartShape28.brp",
+      "PartShape29.brp",
+      "PartShape3.brp",
+      "PartShape30.brp",
+      "PartShape31.brp",
+      "PartShape32.brp",
+      "PartShape33.brp",
+      "PartShape34.brp",
+      "PartShape35.brp",
+      "PartShape36.brp",
+      "PartShape37.brp",
+      "PartShape38.brp",
+      "PartShape39.brp",
+      "PartShape4.brp",
+      "PartShape40.brp",
+      "PartShape41.brp",
+      "PartShape42.brp",
+      "PartShape43.brp",
+      "PartShape44.brp",
+      "PartShape45.brp",
+      "PartShape46.brp",
+      "PartShape47.brp",
+      "PartShape48.brp",
+      "PartShape49.brp",
+      "PartShape5.brp",
+      "PartShape50.brp",
+      "PartShape51.brp",
+      "PartShape52.brp",
+      "PartShape53.brp",
+      "PartShape54.brp",
+      "PartShape55.brp",
+      "PartShape56.brp",
+      "PartShape57.brp",
+      "PartShape58.brp",
+      "PartShape59.brp",
+      "PartShape6.brp",
+      "PartShape60.brp",
+      "PartShape61.brp",
+      "PartShape62.brp",
+      "PartShape63.brp",
+      "PartShape64.brp",
+      "PartShape65.brp",
+      "PartShape66.brp",
+      "PartShape67.brp",
+      "PartShape68.brp",
+      "PartShape69.brp",
+      "PartShape7.brp",
+      "PartShape70.brp",
+      "PartShape71.brp",
+      "PartShape72.brp",
+      "PartShape73.brp",
+      "PartShape74.brp",
+      "PartShape8.brp",
+      "PartShape9.brp"
+    ]
+  },
+  "sha256": {
+    "assets/base.stl": "c84e0ff82aec73393db9293c1497fbd03ad439f10c2b1d8f4f77a0e8d4ede842",
+    "assets/lid.stl": "c19cb1987926d5260d224bc3fd56459eb4edfcbd7c06cc967356fd096ce455e8",
+    "assets/lights-case.FCStd": "e79e7253e942217a6280c6583b425c13047b6643278150bc3435bcea2ef70469",
+    "assets/lights-case.step": "0c962b2393eb5fb6e52a18b9001e5aba0a43c2e79fa7d02e6582c302ec2c2efa",
+    "assets/print-layout.stl": "ec45b09014d5dbd63c1f82df7d96a51b2a2195ffc9e2f76592a13846b06c22f2",
+    "assets/review.png": "935f26c513c5841178bcb2ca485a009b1fc15a8194db7c020e5772d4b4bf757c",
+    "builder.zip": "3688e27be37e6fb66d0c40dd78abc90ef921f844a278c10beef9c2ec16a7cb76"
+  },
+  "source_and_builder_sha256": {
+    "build.py": "c41ad4898fb359232ac78cd77be9ebf6e321cd56443340974d4b0f523bedd1a1",
+    "features.py": "132f262c113835045dd7cbc57002eff87a0922ab815b326556b7da539a3a0cfb",
+    "source.py": "7525aa6088aeac67f08e05e51b6286380ba5055e20dea149bfb2d827a5e5c939",
+    "provenance.json": "1c15c20f494460dc76619deaee91869badc1fb0023a07922b86d3dcf75df54a7"
+  }
+}

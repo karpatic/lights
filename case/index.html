@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Editable FreeCAD prototype enclosure for the Lights ESP32-S3 controller.">
+  <title>Lights · Controller case</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../index.html">← Lights</a>
+      <p class="eyebrow">CONTROLLER ENCLOSURE · REVISION 01</p>
+      <h1>A small case for Lights.</h1>
+      <p>Two printable parts. A removable screw lid. Editable in FreeCAD.</p>
+      <p class="notice"><strong>PROTOTYPE</strong> · Physical fit unverified.</p>
+    </header>
+    <div class="layout">
+      <section class="preview" aria-label="Orbitable enclosure preview">
+        <div id="viewer"><img src="./assets/review.png" alt="Generated CAD review showing the base around board envelopes and both parts in print orientation."></div>
+        <div class="hint">Drag to orbit · Scroll / pinch to zoom · Right-drag to pan</div>
+      </section>
+      <section class="panel" aria-label="Case files and dimensions">
+        <label for="part">Preview</label>
+        <select id="part">
+          <option value="print-layout">Both parts · print orientation</option>
+          <option value="base">Base · floor down</option>
+          <option value="lid">Lid · outer cap down</option>
+        </select>
+        <p id="status" role="status" aria-live="polite">Loading saved geometry…</p>
+        <button id="reset" type="button">Reset view</button>
+        <dl>
+          <dt>Outside</dt><dd>34.70 × 37.25 × 12.30 mm</dd>
+          <dt>Carrier PCB</dt><dd>18.50 × 22.00 mm · clipped corner</dd>
+          <dt>Board + antenna</dt><dd>18.50 × 27.05 mm</dd>
+          <dt>Shell / cap / floor</dt><dd>1.60 mm</dd>
+          <dt>Lid overlap</dt><dd>2.00 mm · 0.25 mm side gap</dd>
+          <dt>Closure</dt><dd>2 × M2 × 12 mm pan-head screws + M2 nuts</dd>
+        </dl>
+        <h2>Download</h2>
+        <div class="downloads">
+          <a href="./assets/lights-case.FCStd" download>Editable FreeCAD</a>
+          <a href="./assets/lights-case.step" download>STEP assembly</a>
+          <a href="./assets/base.stl" download>Base STL</a>
+          <a href="./assets/lid.stl" download>Lid STL</a>
+          <a href="./assets/print-layout.stl" download>Print-layout STL</a>
+          <a href="./builder.zip" download>Builder + recipes</a>
+          <a href="./README.md">Build / assembly notes</a>
+        </div>
+      </section>
+    </div>
+    <section class="notes">
+      <h2>Before you print</h2>
+      <p>Use the base and lid STLs, or the print layout. Start with nonconductive PETG, a 0.4 mm nozzle and 0.2 mm layers. Base floor and lid outer face go on the bed. Inspect the short boss-relief bridges; slicer supports may be needed there.</p>
+      <p>Fit the board and pigtails with power disconnected. Insert the two nuts from below, secure the cables through the tie slots, then fit the lid and tighten lightly. The keyed corner and three edge ledges keep supports away from modeled components; the underside programming field has an access window. U4 stays sense-only, never fixture power.</p>
+      <p>This case targets <a href="./provenance.json">2026-09-28-repack-passives</a>. PCB thickness, missing component heights, solder buildup, wire bends and print tolerances remain provisional. Cable strain relief, thermal behavior, RF performance, safety and waterproofing have not been validated.</p>
+      <p class="evidence"><a href="./provenance.json">Source dimensions / height metadata</a> · <a href="./verification.json">Executed geometry checks / hashes</a> · <a href="./assets/review.png">CAD review image</a></p>
+    </section>
+  </main>
+  <script type="module" src="./viewer.mjs"></script>
+</body>
+</html>
