@@ -15,7 +15,7 @@ import MeshPart
 import Part
 
 from features import box, captive_nut_pocket, cut, cylinder, fuse, polygon_prism, screw_boss
-from source import SOURCE, extract
+from source import SOURCE, load_input
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -349,12 +349,13 @@ def render_preview(base, lid, doc, provenance):
 
 def main():
     OUTPUT.mkdir(exist_ok=True)
-    provenance = extract(ROOT / SOURCE)
+    provenance, input_evidence = load_input(ROOT / SOURCE, HERE / "provenance.json")
     (HERE / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
     doc = build(provenance)
     report = {"status": "PASS - geometry screens only; physical fit unverified",
               "freecad_version": ".".join(App.Version()[:3]), "gui_up": App.GuiUp,
-              "source_sha256": provenance["source_sha256"], "geometry": verify_geometry(doc, provenance)}
+              "source_sha256": provenance["source_sha256"], "input": input_evidence,
+              "geometry": verify_geometry(doc, provenance)}
     base, lid = doc.Base.Shape, doc.Lid.Shape
     base_print, lid_print, layout = print_shapes(base, lid)
     report["stl"] = {name: mesh_export(name, shape, components) for name, shape, components in
@@ -390,7 +391,7 @@ def main():
     bundle_builder()
     report["sha256"]["builder.zip"] = hashlib.sha256((HERE / "builder.zip").read_bytes()).hexdigest()
     (HERE / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
-    print(json.dumps({"status": report["status"], "dimensions_mm": report["dimensions_mm"],
+    print(json.dumps({"status": report["status"], "input": input_evidence, "dimensions_mm": report["dimensions_mm"],
                       "stl_facets": {name: check["facets"] for name, check in report["stl"].items()}}, indent=2))
 
 

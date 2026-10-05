@@ -3,6 +3,11 @@
   "freecad_version": "0.20.2",
   "gui_up": 0,
   "source_sha256": "5cf07e392269e7fed35ec5da9cbcaf54ea9487624122c120d55bd62954b5b959",
+  "input": {
+    "mode": "native-source-extraction",
+    "native_source_available": true,
+    "native_source_hash_verified_this_run": true
+  },
   "geometry": {
     "base": {
       "valid": true,
@@ -370,16 +375,16 @@
   "sha256": {
     "assets/base.stl": "c84e0ff82aec73393db9293c1497fbd03ad439f10c2b1d8f4f77a0e8d4ede842",
     "assets/lid.stl": "c19cb1987926d5260d224bc3fd56459eb4edfcbd7c06cc967356fd096ce455e8",
-    "assets/lights-case.FCStd": "e79e7253e942217a6280c6583b425c13047b6643278150bc3435bcea2ef70469",
-    "assets/lights-case.step": "0c962b2393eb5fb6e52a18b9001e5aba0a43c2e79fa7d02e6582c302ec2c2efa",
+    "assets/lights-case.FCStd": "45dffa0e40bd5bcd789dcbe6ff9fa4d14be45c84504a3cdb8eae0bfb0fb8c716",
+    "assets/lights-case.step": "60dcae61e24cd99acd8d27b2df65ba7bc47474315e5c4b6e849e07d2e393deb0",
     "assets/print-layout.stl": "ec45b09014d5dbd63c1f82df7d96a51b2a2195ffc9e2f76592a13846b06c22f2",
     "assets/review.png": "935f26c513c5841178bcb2ca485a009b1fc15a8194db7c020e5772d4b4bf757c",
-    "builder.zip": "3688e27be37e6fb66d0c40dd78abc90ef921f844a278c10beef9c2ec16a7cb76"
+    "builder.zip": "5b5310c56712a0acf522de4e161e49568ba8c7cebd2465e2e29fc6348a389066"
   },
   "source_and_builder_sha256": {
-    "build.py": "c41ad4898fb359232ac78cd77be9ebf6e321cd56443340974d4b0f523bedd1a1",
+    "build.py": "903b49138f435d20defa8435768027d823a19827a140349097d40be493e874ae",
     "features.py": "132f262c113835045dd7cbc57002eff87a0922ab815b326556b7da539a3a0cfb",
-    "source.py": "7525aa6088aeac67f08e05e51b6286380ba5055e20dea149bfb2d827a5e5c939",
+    "source.py": "bee719ae758ff63ffb6b56185fbe0bf273d64ddad1d7d6a19627b62d9f62cb52",
     "provenance.json": "1c15c20f494460dc76619deaee91869badc1fb0023a07922b86d3dcf75df54a7"
   }
 }

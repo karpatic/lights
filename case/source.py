@@ -5,6 +5,28 @@ import re
 
 SOURCE = "hardware/compact-esp32-s3-led-controller-v2/candidates/2026-09-28-repack-passives/native/pcb-routed.json"
 UNIT = 0.254
+SNAPSHOT_SHA256 = "1c15c20f494460dc76619deaee91869badc1fb0023a07922b86d3dcf75df54a7"
+
+
+def load_input(native_path, snapshot_path):
+    if native_path.is_file():
+        provenance = extract(native_path)
+        return provenance, {"mode": "native-source-extraction", "native_source_available": True,
+                            "native_source_hash_verified_this_run": True}
+    raw = snapshot_path.read_bytes()
+    snapshot_hash = hashlib.sha256(raw).hexdigest()
+    if snapshot_hash != SNAPSHOT_SHA256:
+        raise ValueError("Mechanical snapshot differs from the accepted complete provenance; restore the bundled snapshot or supply the native PCB.")
+    provenance = json.loads(raw)
+    if (provenance["source"] != SOURCE or provenance["easyeda_unit_mm"] != UNIT
+            or provenance["outline_layer"] != 10 or provenance["outline_track"] != "fresh_outline"
+            or len(provenance["parts"]) != 27 or len(provenance["cable_pads"]) != 5
+            or len(provenance["fixture_pads"]) != 6):
+        raise ValueError("Mechanical snapshot lacks the expected candidate geometry.")
+    return provenance, {"mode": "accepted-mechanical-provenance-snapshot", "native_source_available": False,
+                        "native_source_hash_verified_this_run": False, "snapshot_sha256": snapshot_hash,
+                        "snapshot_integrity": "SHA256 matches the accepted mechanically complete snapshot",
+                        "source_hash_basis": "recorded earlier native extraction; absent raw PCB not verified this run"}
 
 
 def extract(path):
