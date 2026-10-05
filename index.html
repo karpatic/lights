@@ -42,7 +42,7 @@
       <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="mainNav">
         Menu
       </button>
-      <nav class="main-nav" id="mainNav" aria-label="Notebook navigation"></nav>
+      <nav class="main-nav" id="mainNav" aria-label="Notebook navigation"><a id="caseLink" href="./case/">3D case</a></nav>
     </div>
     <div id="content"></div>
     <script type="module">
@@ -134,6 +134,9 @@
           list.appendChild(item);
         });
 
+        const caseItem = document.createElement('li');
+        caseItem.appendChild(document.getElementById('caseLink'));
+        list.appendChild(caseItem);
         nav.replaceChildren(list);
       }
 
