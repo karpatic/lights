@@ -1,41 +1,22 @@
 #include "lighting.h"
-#include "communications.h"
-#include <Arduino.h>
 
-// blink random colors
 void mode_blink_random(StripData* data, const struct_message* config) {
-  const struct_message* cfg = config ? config : &myData;
-  static uint32_t currentRandomColor = randomColor(); // Generate once and store
-  static unsigned long lastColorChange = 0;
-  static bool wasOn = false; // Track previous blink state
-  
-  // Use speed to calculate blink interval
-  uint32_t blinkInterval = map(cfg->speed, 1, 100, 1000, 100); // Slower speed = longer interval
-  
-  StripData* colorSource = createColoredStripData(data->pixelCount, currentRandomColor);
-  StripData* blinkResult = effect_blink(colorSource, nullptr, blinkInterval);
-  
-  // Check if light is currently on (non-zero color means on)
-  bool isOn = (blinkResult->getPixelColor(0) != 0);
-  
-  // Generate new color when transitioning from off to on
-  if (isOn && !wasOn) {
-    currentRandomColor = randomColor();
-    // Recreate the color source with the new color
-    delete colorSource;
-    colorSource = createColoredStripData(data->pixelCount, currentRandomColor);
-    delete blinkResult;
-    blinkResult = effect_blink(colorSource, nullptr, blinkInterval);
+  struct State {
+    EffectTimer timer;
+    bool on=false;
+    uint32_t color=0;
+  };
+  auto& state=data->state<State>();
+  auto& on=state.on;
+  auto& color=state.color;
+  const auto* cfg=config ? config : &myData;
+
+  uint32_t interval=map(cfg->speed,0,100,1000,100);
+  if(state.timer.steps(data->now(),interval)) {
+    on=!on;
+    if(on) color=data->randomColor();
   }
-  
-  wasOn = isOn;
-  
-  // Copy result to actual strip data
-  for (int i = 0; i < data->pixelCount; i++) {
-    data->setPixelColor(i, blinkResult->getPixelColor(i));
-  }
-  
-  // Clean up temporary data
-  delete colorSource;
-  delete blinkResult;
+  if(!color) color=data->randomColor();
+  uint32_t out=on ? scaleColor(color,cfg->intensity) : 0;
+  for(int i=0;i<data->pixelCount;i++) data->pixels[i]=out;
 }

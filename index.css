@@ -42,6 +42,34 @@
         overflow: hidden;
       }
 
+      #launch {
+        background: linear-gradient(140deg, #202e4d, #0c1324);
+        padding: 30px 14px;
+        text-align: center;
+      }
+      #launch h1 { color: white; margin: 0; }
+      #launch h1::before {
+        content: '';
+        display: block;
+        width: 210px;
+        height: 14px;
+        margin: 0 auto 14px;
+        background: linear-gradient(to right, #76f8dc 33.33%, #87a8ff 33.33% 66.67%, #ff9f79 66.67%);
+        mask: radial-gradient(circle, black 4px, transparent 5px) 0 0/14px 14px;
+      }
+      #launch p { color: #d6deef; margin: 8px auto 20px; line-height: 1.5; }
+      #launch nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+      #launch a {
+        color: white;
+        font-weight: 600;
+        border: 1px solid #8697b5;
+        padding: 10px 14px;
+        border-radius: 8px;
+        text-decoration: none;
+      }
+      #launch a:first-child { background: #b5f6ef; border-color: transparent; color: #122f3b; }
+      #launch a:hover { text-decoration: underline; }
+
       .loading {
         text-align: center;
         padding: 60px 20px;

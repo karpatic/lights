@@ -12,54 +12,22 @@
 // colorTwo optional sky high color
 // direction: 0 normal, 1 reverse strip direction (sun position mirrored)
 void mode_sunrise(StripData* data, const struct_message* config) {
-  const struct_message* cfg = config ? config : &myData;
-
-  static uint32_t phaseStart = 0;
-  static bool wasRunning = false;
-  static uint8_t lastSpeed = 0;
-
-  uint32_t now = millis();
-
-  // Reset animation when config updated or speed changed
-  if (cfg->updated || cfg->speed != lastSpeed) {
-    phaseStart = now;
-    lastSpeed = cfg->speed;
-    wasRunning = false;
+  struct State { uint32_t lastTime=0; float progress=0; bool initialized=false; };
+  auto& state=data->state<State>();
+  const auto* cfg=config ? config : &myData;
+  uint32_t now=data->now();
+  bool staticMode=cfg->speed==0;
+  bool sunset=cfg->speed>60;
+  if(!state.initialized) { state.progress=sunset ? 1.0f:0.0f; state.lastTime=now; state.initialized=true; }
+  uint32_t dt=now-state.lastTime;state.lastTime=now;
+  if(staticMode) state.progress=1.0f;
+  else {
+    int minutes=sunset ? cfg->speed-60 : cfg->speed;
+    float delta=(float)dt/(minutes*60000.0f);
+    state.progress=constrain(state.progress+(sunset ? -delta:delta),0.0f,1.0f);
   }
-
-  int pc = data->pixelCount;
-  if (pc <= 0) return;
-
-  // Determine mode
-  uint8_t spd = cfg->speed;
-  bool staticMode = (spd == 0);
-  bool sunset = (spd > 60);
-  uint16_t minutes = 0;
-
-  if (!staticMode) {
-    if (!sunset) {
-      minutes = constrain(spd, 1U, 60U);
-    } else {
-      // map 61-120 -> 1-60 (if >100 still handled)
-      minutes = constrain((uint16_t)(spd - 60), 1U, (uint16_t)60);
-    }
-  }
-
-  float progress = 1.0f;
-  if (!staticMode) {
-    uint32_t durationMs = (uint32_t)minutes * 60000UL;
-    if (durationMs == 0) durationMs = 1;
-    uint32_t elapsed = now - phaseStart;
-    if (elapsed >= durationMs) {
-      elapsed = durationMs;
-      wasRunning = true;
-    }
-    progress = (float)elapsed / (float)durationMs;
-    if (sunset) {
-      progress = 1.0f - progress; // invert for sunset
-    }
-    progress = constrain(progress, 0.0f, 1.0f);
-  }
+  float progress=state.progress;
+  int pc=data->pixelCount;
 
   // Colors
   uint32_t sunCore = (cfg->colorOne != 0) ? cfg->colorOne : 0xFF7A20;      // warm orange
@@ -92,14 +60,15 @@ void mode_sunrise(StripData* data, const struct_message* config) {
   // Sky gradient factor (top vs bottom)
   for (int i = 0; i < pc; i++) {
     int idx = reverse ? (pc - 1 - i) : i;
-    float y = (float)i / (float)(pc - 1);
+    float y = (float)i / (float)max(1, pc - 1);
 
     // Base sky gradient: transition accelerates with sunrise progress
     float skyBlend = powf(y, 1.4f) * (0.3f + 0.7f * progress);
     uint32_t skyColor = blend(skyLow, skyHigh, skyBlend);
 
     // Sun glow
-    float dist = ((float)idx - sunCenter) / (float)sunWidth;
+    // Compose in scene coordinates, then mirror once at the output index.
+    float dist = ((float)i - sunCenter) / (float)sunWidth;
     // Gaussian-ish falloff
     float glow = expf(-dist * dist * 3.0f);
     // Modulate glow by progress (sun appears gradually)
@@ -119,9 +88,9 @@ void mode_sunrise(StripData* data, const struct_message* config) {
 
     float sunAlpha = constrain(glow, 0.0f, 1.0f);
     // Soft blend
-    uint8_t r = kr + (uint8_t)((sr - kr) * sunAlpha);
-    uint8_t g = kg + (uint8_t)((sg - kg) * sunAlpha);
-    uint8_t b = kb + (uint8_t)((sb - kb) * sunAlpha);
+    uint8_t r = (uint8_t)constrain(kr + (sr - kr) * sunAlpha, 0.0f, 255.0f);
+    uint8_t g = (uint8_t)constrain(kg + (sg - kg) * sunAlpha, 0.0f, 255.0f);
+    uint8_t b = (uint8_t)constrain(kb + (sb - kb) * sunAlpha, 0.0f, 255.0f);
 
     // Slight horizon brightening near bottom as progress advances
     float horizonBoost = (1.0f - y);
@@ -133,18 +102,4 @@ void mode_sunrise(StripData* data, const struct_message* config) {
     data->setPixelColor(idx, strip.Color(r, g, b));
   }
 
-  // Static full sunrise mode (speed == 0): ensure full progress state
-  if (staticMode) {
-    // Just ensure brightness scaled by intensity (optional)
-    float scale = constrain(cfg->intensity, 1U, 100U) / 100.0f;
-    if (scale < 0.999f) {
-      for (int i = 0; i < pc; i++) {
-        uint32_t c = data->getPixelColor(i);
-        uint8_t r = (uint8_t)(((c >> 16) & 0xFF) * scale);
-        uint8_t g = (uint8_t)(((c >> 8) & 0xFF) * scale);
-        uint8_t b = (uint8_t)((c & 0xFF) * scale);
-        data->setPixelColor(i, strip.Color(r, g, b));
-      }
-    }
-  }
 }

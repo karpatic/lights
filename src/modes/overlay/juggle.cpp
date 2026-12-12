@@ -4,55 +4,50 @@
 
 // Juggle effect - uses effect_fade for trails and effect_swipe for dots
 void mode_juggle(StripData* data, const struct_message* config) {
+  struct State {
+    EffectTimer timer;
+    int dotPositions[8] = {};
+    uint32_t dotColors[8] = {};
+    bool initialized = false;
+  };
+  auto& state=data->state<State>();
+  auto& dotPositions=state.dotPositions;
+  auto& dotColors=state.dotColors;
+  auto& initialized=state.initialized;
   const struct_message* cfg = config ? config : &myData;
-  
-  static unsigned long lastUpdate = 0;
-  static int dotPositions[8];
-  static uint32_t dotColors[8];
-  static bool initialized = false;
-  
-  if (!initialized || cfg->updated) {
+
+  if (!initialized || data->entered) {
     // Initialize dot positions and colors
     for (int i = 0; i < 8; i++) {
       dotPositions[i] = i * data->pixelCount / 8;
-      dotColors[i] = randomColor();
+      dotColors[i] = (i%3==0) ? cfg->colorOne : (i%3==1) ? cfg->colorTwo : cfg->colorThree;
     }
     initialized = true;
   }
   
-  unsigned long now = millis();
+  uint32_t now = data->now();
   
   // Speed controls animation rate
-  uint32_t updateInterval = map(cfg->speed, 1, 100, 100, 10);
+  uint32_t updateInterval = map(cfg->speed, 0, 100, 250, 50);
   
-  if (now - lastUpdate >= updateInterval) {
-    lastUpdate = now;
-    
+  if (state.timer.steps(now,updateInterval)) {
     // Apply fade effect first for trails
-    StripData* fadeResult = effect_fade(data, 92); // 92% fade for smooth trails
-    
-    // Copy faded result back
-    for (int i = 0; i < data->pixelCount; i++) {
-      data->setPixelColor(i, fadeResult->getPixelColor(i));
-    }
-    delete fadeResult;
-    
+    effect_fade(data, map(cfg->intensity,0,100,50,95)); // 92% fade for smooth trails
+
     // Update and draw dots using effect_swipe
-    int dotCount = map(cfg->intensity, 1, 100, 3, 8);
+    int dotCount = constrain(cfg->count,0,8);
     for (int i = 0; i < dotCount; i++) {
       // Move dot
       dotPositions[i] += 1 + (i * 1); // Different speeds for each dot
       if (dotPositions[i] >= data->pixelCount) {
         dotPositions[i] = 0;
-        dotColors[i] = randomColor();
+        dotColors[i] = (i%3==0) ? cfg->colorOne : (i%3==1) ? cfg->colorTwo : cfg->colorThree;
       }
       
+      dotColors[i] = (i%3==0) ? cfg->colorOne : (i%3==1) ? cfg->colorTwo : cfg->colorThree;
       // Draw dot using swipe effect
-      StripData* dotResult = effect_swipe(data, 0, dotColors[i], &dotPositions[i]);
-      
-      // Copy only the new dot pixel
-      data->setPixelColor(dotPositions[i], dotResult->getPixelColor(dotPositions[i]));
-      delete dotResult;
+      effect_swipe(data, 0, dotColors[i], &dotPositions[i]);
+
     }
   }
 }

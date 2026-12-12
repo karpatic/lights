@@ -9,3 +9,6 @@ venv/
 .vscode/* 
 *.pem
 .ssl/
+.test-output/
+
+.local-build.ini

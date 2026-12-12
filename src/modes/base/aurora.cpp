@@ -10,17 +10,23 @@ static inline float smoothstep(float edge0, float edge1, float x) {
 
 // Aurora Mode
 void mode_aurora(StripData* data, const struct_message* config) {
+  struct State {
+    uint32_t lastMs = 0;
+    float p1 = 0, p2 = 0, p3 = 0;
+  };
+  auto& state=data->state<State>();
+  auto& lastMs=state.lastMs;
+  auto& p1=state.p1;
+  auto& p2=state.p2;
+  auto& p3=state.p3;
   const struct_message* cfg = config ? config : &myData;
 
-  static uint32_t lastMs = 0;
-  static float p1 = 0, p2 = 0, p3 = 0;
-
-  uint32_t now = millis();
+  uint32_t now = data->now();
   uint32_t dt = now - lastMs;
   lastMs = now;
   if (dt > 100) dt = 100;
 
-  float sp = map(cfg->speed, 1, 100, 5, 160) / 1000.0f;
+  float sp = map(cfg->speed, 0, 100, 5, 160) / 1000.0f;
   p1 += dt * 14.0f * sp;
   p2 += dt * 9.0f * sp;
   p3 += dt * 5.0f * sp;
@@ -29,7 +35,7 @@ void mode_aurora(StripData* data, const struct_message* config) {
   if (p2 > 10000) p2 -= 10000;
   if (p3 > 10000) p3 -= 10000;
 
-  float brightScale = constrain(cfg->intensity, 1U, 100U) / 100.0f;
+  float brightScale = constrain(cfg->intensity, 0, 100) / 100.0f;
 
   bool reverse = (cfg->direction == 1);
 
@@ -53,7 +59,7 @@ void mode_aurora(StripData* data, const struct_message* config) {
 
   int pc = data->pixelCount;
   for (int i = 0; i < pc; i++) {
-    float n = (float)i / (float)(pc - 1);
+    float n = (float)i / (float)max(1, pc - 1);
     if (reverse) n = 1.0f - n;
 
     // Layered sin "noise"

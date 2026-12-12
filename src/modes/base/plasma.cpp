@@ -4,21 +4,22 @@
 
 // Plasma mode - custom plasma effect (too complex for simple effects)
 void mode_plasma(StripData* data, const struct_message* config) {
+  struct State {
+    EffectTimer timer;
+    float time = 0.0f;
+  };
+  auto& state=data->state<State>();
+  auto& time=state.time;
   const struct_message* cfg = config ? config : &myData;
-  
-  static unsigned long lastUpdate = 0;
-  static float time = 0.0f;
-  
-  unsigned long now = millis();
+
+  uint32_t now = data->now();
   
   // Speed controls animation rate
-  uint32_t updateInterval = map(cfg->speed, 1, 100, 100, 10);
+  uint32_t updateInterval = map(cfg->speed, 0, 100, 250, 50);
   
-  if (now - lastUpdate >= updateInterval) {
-    lastUpdate = now;
-    
+  if (state.timer.steps(now,updateInterval)) {
     // Advance time
-    time += 0.1f;
+    time = fmodf(time+0.1f,10.0f*PI);
     
     for (int i = 0; i < data->pixelCount; i++) {
       // Create plasma effect using multiple sine waves

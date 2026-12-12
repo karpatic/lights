@@ -1,6 +1,9 @@
 #ifndef COMMUNICATIONS_H
 #define COMMUNICATIONS_H
 
+#include <atomic>
+#include <mutex>
+#include "scene.h"
 #include <Arduino.h>
 #include <WiFi.h>
 #include <esp_now.h>
@@ -9,6 +12,14 @@
 #include <BLEDevice.h>
 #include <BLEServer.h>
 #include <string>
+
+#ifndef LIGHTS_PIXEL_PIN
+#define LIGHTS_PIXEL_PIN 15
+#endif
+
+#ifndef LIGHTS_CURRENT_CEILING_MA
+#define LIGHTS_CURRENT_CEILING_MA 0
+#endif
 
 // Define the message structure
 typedef struct struct_message {
@@ -27,6 +38,9 @@ typedef struct struct_message {
   int direction;    // Direction: 0=forward, 1=reverse, 2=bounce
   int count;        // Count parameter for effects
   bool updated;
+  SceneConfig scene; // count zero selects the legacy single-effect dispatcher
+  TransitionConfig transition;
+  bool live; // This command is a live edit. Never inherited by the next command.
 } struct_message;
 
 // Forward declarations
@@ -35,10 +49,11 @@ class Adafruit_NeoPixel;
 // External data reference
 extern struct_message myData;
 extern struct_message myOldData;
-extern bool deviceConnected;
+extern std::atomic<bool> deviceConnected;
 
 // External references to strip
-extern Adafruit_NeoPixel strip;
+extern Adafruit_NeoPixel& strip;
+bool sceneOutputReady();
 
 // External function references 
 extern uint8_t convertBrightness(int valu);
@@ -48,7 +63,13 @@ void cloneData(const struct_message& source, struct_message& destination);
 
 // BLE functions
 void initializeBLE();
-void parseAndUpdateData(const std::string &jsonString, struct_message &data);
+const char* parseAndUpdateData(const std::string &jsonString, struct_message &data, uint32_t* commandId = nullptr);
+void initializeCommandState();
+bool consumeCommand(struct_message& data, uint32_t& id);
+void reportApplied(uint32_t id);
+void reportRenderError(uint32_t id, const char* error);
+static_assert(LIGHTS_CURRENT_CEILING_MA>=0 && LIGHTS_CURRENT_CEILING_MA<=50000,"Invalid installation ceiling");
+bool isKnownMode(const char* mode);
 
 // ESP-NOW functions
 void initializeESPNow();

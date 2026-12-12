@@ -16,38 +16,24 @@
         select, textarea { width: 100%; padding: 8px; margin: 10px 0; box-sizing: border-box; }
         textarea { height: 200px; font-family: monospace; }
         .preset-section { margin: 10px 0; border: 1px solid #ddd; padding: 10px; background-color: #f9f9f9; }
-        .progress-bar {
-            width: 100%;
-            background-color: #ddd;
-            border-radius: 4px;
-            margin-top: 10px;
-            display: none;
-        }
-        .progress {
-            height: 20px;
-            background-color: #4CAF50;
-            border-radius: 4px;
-            text-align: center;
-            color: white;
-            line-height: 20px;
-            width: 0%;
-        }
+        #output { white-space: pre-wrap; overflow-wrap: anywhere; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Lights Web Serial Tool</h1>
-        <p class="status-note">Active browser-side file loading and Web Serial command tooling. Current firmware still needs a matching <code>CMD:*</code> handler before browser flashing can be treated as a reliable end-to-end upload path; use PlatformIO for confirmed firmware flashing.</p>
+        <h1>Serial monitor and source viewer</h1>
+        <p class="status-note">Read the board log or preview a local source file. To install firmware, use PlatformIO with the correct board target. The browser cannot flash this firmware.</p>
+        <p><a href="./bt.html">Open the Lights controller</a></p>
 
         <div>
-            <button id="connectBtn">Connect to Device</button>
+            <button id="connectBtn">Monitor device</button>
             <button id="disconnectBtn" disabled>Disconnect</button>
             <span id="connectionStatus">Not connected</span>
         </div>
 
         <div class="preset-section">
-            <h2>Preset Examples:</h2>
-            <select id="presetSelect">
+            <h2>Example files</h2>
+            <select id="presetSelect" aria-label="Example file">
                 <option value="">-- Select an example --</option>
                 <option value="blinkCounter">Blink with Counter</option>
                 <option value="blinkMonitor">Blink Monitor</option>
@@ -57,18 +43,15 @@
         </div>
 
         <div>
-            <h2>Code:</h2>
-            <textarea id="codeArea" placeholder="Enter your Arduino code here"></textarea>
-            <button id="uploadBtn" disabled>Upload Code</button>
+            <h2>Source</h2>
+            <textarea id="codeArea" aria-label="Source preview" readonly placeholder="Choose an example or open a local file"></textarea>
+            <button id="uploadBtn" disabled>Browser upload unavailable</button>
             <button id="loadFileBtn">Load from File</button>
             <input type="file" id="fileInput" style="display: none;">
-            <div class="progress-bar" id="uploadProgress">
-                <div class="progress" id="progressBar">0%</div>
-            </div>
         </div>
 
         <div>
-            <h2>Output:</h2>
+            <h2>Device log</h2>
             <div id="output"></div>
         </div>
     </div>

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lights Notebook Viewer</title>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <title>Lights</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="./index.css">
@@ -16,7 +16,7 @@
         { "path": "/lights.html", "notebook": "./ipynb/lights.ipynb", "label": "LEDs" },
         { "path": "/audio.html", "notebook": "./ipynb/audio.ipynb", "label": "Sound" },
         { "path": "/web.html", "notebook": "./ipynb/web.ipynb", "label": "Web" },
-        { "path": "/upload.html", "notebook": "./ipynb/upload.ipynb", "label": "Upload" },
+        { "path": "/upload.html", "notebook": "./ipynb/upload.ipynb", "label": "Serial" },
         { "path": "/wled.html", "notebook": "./ipynb/wled.ipynb", "label": "WLED" },
         { "path": "/esp32.html", "notebook": "./ipynb/esp32.ipynb", "label": "ESP32" },
         { "path": "/plan.html", "notebook": "./ipynb/plan.ipynb", "label": "Plan" },
@@ -42,11 +42,22 @@
       <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="mainNav">
         Menu
       </button>
-      <nav class="main-nav" id="mainNav" aria-label="Notebook navigation"><a id="caseLink" href="./case/">3D case</a></nav>
+      <nav class="main-nav" id="mainNav" aria-label="Notebook navigation"><a id="controllerLink" href="./bt.html">Controller</a><a id="caseLink" href="./case/">3D case</a></nav>
     </div>
-    <div id="content"></div>
+    <div id="content">
+      <header id="launch">
+        <h1>Lights</h1>
+        <p>Make an LED strip follow your phone mic or DJ mix.</p>
+        <nav aria-label="Apps">
+          <a href="./bt.html">Open controller</a>
+          <a href="https://karpatic.github.io/webdeckdj/">WebDeckDJ</a>
+        </nav>
+      </header>
+      <main id="notebook"></main>
+    </div>
     <script type="module">
-      import ipynb2web from 'https://cdn.jsdelivr.net/npm/ipynb2web@latest/dist/ipynb2web.browser.mjs';
+      const contentDiv = document.getElementById('notebook');
+      let navigation = 0;
 
       const routeMap = JSON.parse(document.getElementById('route-map').textContent);
       const routeAliases = JSON.parse(document.getElementById('route-aliases').textContent);
@@ -93,8 +104,8 @@
       function notebookMarkdown(notebook) {
         return (notebook.cells || [])
           .filter((cell) => cell.cell_type === 'markdown')
-          .flatMap((cell) => Array.isArray(cell.source) ? cell.source : [cell.source || ''])
-          .join('');
+          .map((cell) => Array.isArray(cell.source) ? cell.source.join('') : cell.source || '')
+          .join('\n\n');
       }
 
       function titleFromMarkdown(markdown, fallbackTitle) {
@@ -134,6 +145,9 @@
           list.appendChild(item);
         });
 
+        const controllerItem = document.createElement('li');
+        controllerItem.appendChild(document.getElementById('controllerLink'));
+        list.prepend(controllerItem);
         const caseItem = document.createElement('li');
         caseItem.appendChild(document.getElementById('caseLink'));
         list.appendChild(caseItem);
@@ -177,12 +191,15 @@
       }
 
       async function loadNotebook(route) {
-        const contentDiv = document.getElementById('content');
+        const current = navigation;
+        const home = route.path === '/';
         contentDiv.innerHTML = '<div class="loading">Loading notebook...</div>';
 
         try {
-          const meta = await ipynb2web.nb2json(route.notebook);
-          console.log('Loaded notebook:', route.notebook, meta);
+          // The home notebook is plain Markdown. Load the full notebook
+          // renderer only when someone opens a project note.
+          const meta = home ? {} : await import('https://cdn.jsdelivr.net/npm/ipynb2web@latest/dist/ipynb2web.browser.mjs')
+            .then(({default: reader}) => reader.nb2json(route.notebook));
 
           let notebookBody = meta.content || '';
           let markdownTitle = '';
@@ -201,9 +218,8 @@
           const fallbackTitle = route.label || 'Notebook';
           const pageTitle = markdownTitle || (metaInfo.title && !metaInfo.title.startsWith('#') ? metaInfo.title : fallbackTitle);
           const description = metaInfo.summary || '';
-          const breadcrumb = route.path === '/'
-            ? '<div class="breadcrumb">Lights</div>'
-            : `<div class="breadcrumb"><a href="#/">Lights</a> &raquo; ${pageNameFor(route.path)}</div>`;
+          if (current !== navigation) return;
+          const breadcrumb = `<div class="breadcrumb"><a href="#/">Lights</a> &raquo; ${pageNameFor(route.path)}</div>`;
 
           const headerHTML = `
             <div class="page-header">
@@ -213,26 +229,27 @@
             </div>
           `;
 
-          contentDiv.innerHTML = headerHTML + notebookBody;
-          document.title = `${pageNameFor(route.path)} - Lights`;
+          contentDiv.innerHTML = home ? notebookBody : headerHTML + notebookBody;
+          document.title = home ? 'Lights' : `${pageNameFor(route.path)} - Lights`;
           document.body.dataset.currentNotebook = route.path;
           executeScripts(contentDiv);
         } catch (error) {
+          if (current !== navigation) return;
           console.error('Error loading notebook:', error);
           contentDiv.innerHTML = `<div class="error">Error loading notebook: ${route.notebook}<br>${error.message}</div>`;
         }
       }
 
       function showRouteNotFound(path) {
-        const contentDiv = document.getElementById('content');
         contentDiv.innerHTML = `
             <div class="page-header">
             <div class="breadcrumb"><a href="#/">Lights</a></div>
             <h1>Route Not Found</h1>
             <p class="description">This page is not part of the current Lights site.</p>
           </div>
-          <p>The requested route <code>${path}</code> is not active. Check <a href="#/">Lights</a> for current navigation.</p>
+          <p>The requested route <code></code> is not active. Check <a href="#/">Lights</a> for current navigation.</p>
         `;
+        contentDiv.querySelector('code').textContent = path;
       }
 
       function setActiveNav(path) {
@@ -244,6 +261,8 @@
       function navigateToPath(path, updateHistory = true) {
         const route = routeFromPath(path);
         const normalizedPath = normalizeRoutePath(path);
+        navigation++;
+        document.getElementById('launch').hidden = normalizedPath !== '/';
 
         if (!route) {
           showRouteNotFound(normalizedPath);

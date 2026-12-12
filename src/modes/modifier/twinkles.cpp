@@ -4,39 +4,28 @@
 
 // Twinkles effect - uses effect_fade and randomly sets new pixels
 void mode_twinkles(StripData* data, const struct_message* config) {
+  struct State {
+    EffectTimer timer;
+  };
+  auto& state=data->state<State>();
   const struct_message* cfg = config ? config : &myData;
-  
-  static unsigned long lastUpdate = 0;
-  
-  unsigned long now = millis();
+
+  uint32_t now = data->now();
   
   // Speed controls update rate
-  uint32_t updateInterval = map(cfg->speed, 1, 100, 100, 10);
+  uint32_t updateInterval = map(cfg->speed, 0, 100, 250, 50);
   
-  if (now - lastUpdate >= updateInterval) {
-    lastUpdate = now;
-    
+  if (state.timer.steps(now,updateInterval)) {
     // Apply fade effect first to existing pixels
-    int fadeAmount = map(cfg->intensity, 1, 100, 95, 85); // Higher intensity = slower fade
-    StripData* fadeResult = effect_fade(data, fadeAmount);
-    
-    // Copy faded result back
-    for (int i = 0; i < data->pixelCount; i++) {
-      data->setPixelColor(i, fadeResult->getPixelColor(i));
-    }
-    delete fadeResult;
-    
+    int fadeAmount = map(cfg->intensity, 0, 100, 95, 85); // Higher intensity = slower fade
+    effect_fade(data, fadeAmount);
+
     // Randomly spawn new twinkles based on intensity
-    int spawnChance = map(cfg->intensity, 1, 100, 2, 20);
+    int spawnChance = map(cfg->intensity, 0, 100, 2, 20);
     for (int i = 0; i < data->pixelCount; i++) {
-      if (data->getPixelColor(i) == 0 && random(0, 1000) < spawnChance) {
+      if (data->getPixelColor(i) == 0 && data->random(0, 1000) < spawnChance) {
         // Start new twinkle
-        uint32_t twinkleColor;
-        if (cfg->colorOne != 0) {
-          twinkleColor = cfg->colorOne;
-        } else {
-          twinkleColor = randomColor();
-        }
+        uint32_t twinkleColor=cfg->colorOne;
         data->setPixelColor(i, twinkleColor);
       }
     }

@@ -4,28 +4,35 @@
 
 // Fireworks effect - uses effect_swipe to create rocket, then custom explosion
 void mode_fireworks(StripData* data, const struct_message* config) {
+  struct State {
+    EffectTimer timer;
+    uint32_t lastLaunch = 0;
+    bool rocketActive = false;
+    bool exploding = false;
+    int explosionFrame = 0;
+    int explosionCenter = 0;
+    uint32_t explosionColor = 0;
+    int rocketPixel = 0;
+  };
+  auto& state=data->state<State>();
+  auto& lastLaunch=state.lastLaunch;
+  auto& rocketActive=state.rocketActive;
+  auto& exploding=state.exploding;
+  auto& explosionFrame=state.explosionFrame;
+  auto& explosionCenter=state.explosionCenter;
+  auto& explosionColor=state.explosionColor;
+  auto& rocketPixel=state.rocketPixel;
   const struct_message* cfg = config ? config : &myData;
-  
-  static unsigned long lastUpdate = 0;
-  static unsigned long lastLaunch = 0;
-  static bool rocketActive = false;
-  static bool exploding = false;
-  static int explosionFrame = 0;
-  static int explosionCenter = 0;
-  static uint32_t explosionColor = 0;
-  static int rocketPixel = 0;
-  
-  unsigned long now = millis();
+
+  uint32_t now = data->now();
   
   // Speed controls animation rate
-  uint32_t updateInterval = map(cfg->speed, 1, 100, 100, 10);
+  uint32_t updateInterval = map(cfg->speed, 0, 100, 250, 50);
   
-  if (now - lastUpdate >= updateInterval) {
-    lastUpdate = now;
-    
+  if (state.timer.steps(now,updateInterval)) {
     if (!rocketActive && !exploding) {
       // Launch interval based on intensity
-      uint32_t launchInterval = map(cfg->intensity, 1, 100, 3000, 500);
+      uint32_t launchInterval = map(cfg->intensity, 0, 100, 3000, 500);
       if (now - lastLaunch >= launchInterval) {
         rocketActive = true;
         rocketPixel = 0;
@@ -35,48 +42,43 @@ void mode_fireworks(StripData* data, const struct_message* config) {
     
     if (rocketActive) {
       // Use effect_swipe to create rocket trail
-      uint32_t rocketColor = (cfg->colorOne != 0) ? cfg->colorOne : 0xFFFFFF;
-      StripData* swipeResult = effect_swipe(data, cfg->direction, rocketColor, &rocketPixel);
-      
-      // Copy swipe result
-      for (int i = 0; i < data->pixelCount; i++) {
-        data->setPixelColor(i, swipeResult->getPixelColor(i));
-      }
-      delete swipeResult;
-      
+      uint32_t rocketColor = cfg->colorOne;
+      effect_swipe(data, cfg->direction, rocketColor, &rocketPixel);
+
       rocketPixel++;
       if (rocketPixel >= data->pixelCount * 0.7f) {
         // Start explosion
         rocketActive = false;
         exploding = true;
         explosionFrame = 0;
-        explosionCenter = rocketPixel;
-        explosionColor = randomColor();
+        explosionCenter = min(rocketPixel, data->pixelCount - 1);
+        explosionColor = data->randomColor();
       }
     }
     
     if (exploding) {
       // Clear strip first
-      for (int i = 0; i < data->pixelCount; i++) {
-        data->setPixelColor(i, 0);
-      }
+      data->clear();
       
       // Draw explosion manually (too complex for simple effects)
       int radius = explosionFrame / 2;
       for (int i = max(0, explosionCenter - radius); 
            i <= min(data->pixelCount - 1, explosionCenter + radius); i++) {
-        uint8_t brightness = 255 - (explosionFrame * 15);
+        // Frame 15 must leave no RGB or coverage during the next launch.
+        uint8_t brightness = 255 - explosionFrame * 17;
         if (brightness > 0) {
           uint8_t r = ((explosionColor >> 16) & 0xFF) * brightness / 255;
           uint8_t g = ((explosionColor >> 8) & 0xFF) * brightness / 255;
           uint8_t b = (explosionColor & 0xFF) * brightness / 255;
           data->setPixelColor(i, strip.Color(r, g, b));
+          data->coverage[i]=brightness; // explosion envelope reveals lower layers
         }
       }
       
       explosionFrame++;
       if (explosionFrame > 15) {
         exploding = false;
+        lastLaunch = now; // intensity controls the pause after each completed burst
       }
     }
   }

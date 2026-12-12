@@ -16,9 +16,9 @@ void mode_static_tri(StripData* data, const struct_message* config) {
   for (int i = 0; i < data->pixelCount; i++) {
     uint32_t color;
     
-    if (i < sectionSize) {
+    if (i * 3 / data->pixelCount < 1) {
       color = cfg->colorOne;
-    } else if (i < sectionSize * 2) {
+    } else if (i * 3 / data->pixelCount < 2) {
       color = cfg->colorTwo;
     } else {
       color = cfg->colorThree;

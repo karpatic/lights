@@ -1,17 +1,17 @@
 # Lights Project State
 
-Last reconciled: 2026-08-04
+> **2026-12-12 music update.** Lights and WebDeckDJ share the [music library](music/README.md). Both apps can pair patterns, cue a side locally, switch on strong attacks with Step and exchange the blend as one file. WebDeckDJ can follow its audio crossfader and MIDI. The board still receives one scene. The [study](music/study.md) covers the two firmware models, timing, controller limits and remaining physical checks.
 
-This is the resume point for the `lights` repository. Read this first, then inspect the linked hardware design record before changing firmware, PCB, fixture, browser-control, audio, or mesh assumptions.
+> **2026-12-11 controller update.** Open [Lights](bt.html) for live edits, saved presets, layered scenes, strip simulation and music response. The browser remembers the exact BLE device and shows application errors with a retry option. The firmware distinguishes live changes from preset transitions and checks scene memory before accepting a scene. Verification used host tests, isolated browsers and compile-only firmware builds. No physical device was tested.
 
 ## Current Truth
 
 - Lights is one integrated active music/DJ lighting application, not a split collection of inactive side projects.
 - The authoritative browser app is [`index.html`](index.html), rendered client-side from the active notebooks in [`ipynb/`](ipynb/).
-- The notebook home page embeds the Web Bluetooth dashboard and calls the same [`lights.js`](lights.js) client used by [`bt.html`](bt.html).
+- The notebook home links to [the controller](bt.html), which owns the controls and runs the [firmware preview](preview/renderer.cpp) locally.
 - [`lights.js`](lights.js) writes JSON control payloads to the configured BLE characteristic for compatible flashed firmware.
-- [`upload.html`](upload.html) and [`web.js`](web.js) are active browser FileReader/Web Serial tooling. They are not yet a proven firmware flashing path because the current firmware lacks the matching `CMD:*` handler.
-- Audio/Meyda and DJ control remain active product direction in the notebooks and external DJ-panel notes. The repository does not currently contain a local `AudioContext`/`decodeAudioData` runtime.
+- [`upload.html`](upload.html) and [`web.js`](web.js) provide a source viewer and a read-only serial monitor. Use PlatformIO for firmware uploads.
+- [Music response](preview/music.mjs) accepts microphone input, a local file or a shared tab in Lights. WebDeckDJ uses its post-fader master and connects directly. Levels, hits and sustained sound can modulate controls on any of the 31 effects or individual scene layers. **Start mic** sends automatically while connected. Files and tabs require **Send to strip**. WebDeckDJ sends automatically while connected.
 - ESP32 mesh behavior remains active product direction in the ESP32 and plan notebooks. The current firmware does not yet implement the ESP-NOW/ad-hoc mesh network.
 - The active hardware target is [`Compact ESP32-S3 USB LED Controller V2`](hardware/compact-esp32-s3-led-controller-v2/DESIGN.md), still design-in-progress and not fabrication-ready.
 - V2's latest checked-in immutable recovery/reference point is the verified 19 × 23 mm snapshot under [`hardware/compact-esp32-s3-led-controller-v2/snapshots/2026-08-04/`](hardware/compact-esp32-s3-led-controller-v2/snapshots/2026-08-04/README.md). It captures the current EasyEDA source, selected deterministic automation, verification evidence, and Carlos's current board image, but it is not a fabrication release or final visual-layout acceptance.
@@ -23,7 +23,7 @@ This is the resume point for the `lights` repository. Read this first, then insp
 - The 18 × 29 mm compact experiment is superseded and remains rejected history: its vertically rotated PPTC raw-input pad overlaps the same-net 5 V input landing and crowds cable soldering access. Zero DRC did not make that mechanical arrangement acceptable.
 - The 2026-08-04 19 × 23 mm checkpoint was restored/reopened from disk after V3 was scrapped and re-verified with no unsaved changes. It did not close independent design review, fabrication-rule confirmation, Gerber/drill inspection, BOM/CPL reconciliation, fixture regeneration, bench/thermal/RF testing, or firmware ESP32-S3/GPIO18/current-limit alignment.
 - Carlos's old top/bottom screenshots and the superseded 18 × 29 mm placement review remain preserved under [`hardware/compact-esp32-s3-led-controller-v2/reviews/2026-07-31/`](hardware/compact-esp32-s3-led-controller-v2/reviews/2026-07-31/README.md).
-- Current firmware still targets generic `esp32dev`, defaults LED data to GPIO15, and does not enforce `maxCurrent`.
+- The current PlatformIO environments build for `lights_v1` (default, GPIO15), `lights_v4` and `esp32dev` (GPIO18), and `lights_s3` (GPIO18). Classic builds cap the software current model at 3000 mA. S3 retains a zero ceiling and renders black. Hardware behavior and current ratings remain unverified.
 - V2 hardware uses ESP32-S3-MINI-1-N8 and routes LED data from GPIO18 through a 5 V AHCT buffer.
 
 ## Canonical Links
@@ -40,7 +40,6 @@ This is the resume point for the `lights` repository. Read this first, then insp
 - PlatformIO configuration: [`platformio.ini`](platformio.ini)
 - Hardware authority: [`hardware/compact-esp32-s3-led-controller-v2/DESIGN.md`](hardware/compact-esp32-s3-led-controller-v2/DESIGN.md)
 - Superseded compact-layout visual review: [`hardware/compact-esp32-s3-led-controller-v2/reviews/2026-07-31/README.md`](hardware/compact-esp32-s3-led-controller-v2/reviews/2026-07-31/README.md)
-- Current live EasyEDA working source: `/home/carlos/.easyeda/projects/Compact ESP32-S3 USB LED Controller V2/`
 - Latest checked-in hardware recovery snapshot: [`hardware/compact-esp32-s3-led-controller-v2/snapshots/2026-08-04/README.md`](hardware/compact-esp32-s3-led-controller-v2/snapshots/2026-08-04/README.md)
 - Earlier connector-first hardware recovery snapshot: [`hardware/compact-esp32-s3-led-controller-v2/snapshots/2026-08-03/README.md`](hardware/compact-esp32-s3-led-controller-v2/snapshots/2026-08-03/README.md)
 - Earlier routed hardware recovery snapshot: [`hardware/compact-esp32-s3-led-controller-v2/snapshots/2026-07-31/README.md`](hardware/compact-esp32-s3-led-controller-v2/snapshots/2026-07-31/README.md)
@@ -66,30 +65,17 @@ The old `#/licensing` route remains a backward-compatible alias for Compliance.
 ## Implemented And Planned Flow
 
 ```text
-browser app / notebook dashboard
-  |
-  | calls lights.js / bt.html controls
-  v
-Web Bluetooth JSON writes
-  |
-  v
-current compatible firmware
-  |
-  | Adafruit_NeoPixel output from current startup/default assumptions
-  v
-addressable LED strip
+Dashboard → bt.html → lights.js → Web Bluetooth → firmware → LED strip
+                            |
+                            +→ WebAssembly firmware renderer → strip preview
 
-browser file/Web Serial tooling
-  |
-  | FileReader + navigator.serial + CMD:* messages
-  v
-firmware handler still needed
+Lights mic, file or tab ───┐
+WebDeckDJ master ─────────┴→ shared analyzer → routes → final controls
+                                                      ├→ local firmware preview
+                                                      └→ one connected ESP32 via BLE
 
-audio/Meyda/DJ planning
-  |
-  | future analysis/control payloads should feed the BLE JSON path
-  v
-lights.js control payloads
+Serial logs → upload.html read-only monitor
+PlatformIO → board-specific firmware build and upload
 
 ESP32 mesh planning
   |
@@ -100,11 +86,11 @@ multiple light nodes
 
 ## Firmware Compatibility Blockers
 
-1. Replace or add the PlatformIO environment for ESP32-S3-MINI-1-N8 instead of generic `esp32dev`.
-2. Make GPIO18 the production LED data pin for V2, or implement and verify a safe runtime reinitialization path.
-3. Implement real current estimation and limiting. The existing `maxCurrent` field is parsed/logged metadata today.
-4. Reconcile the browser defaults with validated product defaults. The 300-pixel / 8 A browser defaults are not a validated V2 product rating.
-5. Add or deliberately remove the browser `CMD:*` upload protocol by matching firmware behavior to [`web.js`](web.js).
+1. Bench-validate the added `lights_s3` environment on ESP32-S3-MINI-1-N8.
+2. Verify the fixed GPIO18 S3 output through the actual V2 buffer and cable.
+3. Calibrate and validate the implemented final-frame current model against the actual strip, supply and enclosure.
+4. The classic-board setup uses the user-assumed 5V / 15W (3000 mA) supply budget; this does not establish a prototype/product current rating.
+5. Measure remaining S3 BLE callback stack space under repeated six-node writes. The parser workspace is now shared under a mutex. Verify actual frame timing and BLE command latency on each board.
 6. Validate six-pad UART programming and recovery through EN/BOOT/GPIO0.
 7. Implement and test any ESP-NOW/ad-hoc mesh behavior before documenting it as firmware runtime.
 8. Test BLE/RF range in the final enclosure and antenna keepout geometry.
@@ -150,7 +136,8 @@ Use the repo scripts:
 
 ```bash
 npm run build
+npm test
 npm start
 ```
 
-`npm run build` validates the restored route map, active notebook JSON, active internal links, and required local runtime files. `npm start` serves the browser app locally at `http://localhost:8000/`.
+`npm run build` checks the route map, notebooks, local runtime files and preview source fingerprint. `npm test` runs the host suite and WebAssembly renderer. See [local setup](README.md) and [verification instructions](tests/host/README.md).

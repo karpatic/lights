@@ -4,36 +4,43 @@
 
 // Candle flicker mode
 void mode_candle(StripData* data, const struct_message* config) {
+  struct State {
+    EffectTimer timer;
+    uint32_t lastColors[1000] = {};
+    int lastPixelCount = 0;
+    int centers[16] = {};
+    int prevPc = -1;
+    int prevClusters = -1;
+  };
+  auto& state=data->state<State>();
+  auto& lastColors=state.lastColors;
+  auto& lastPixelCount=state.lastPixelCount;
+  auto& centers=state.centers;
+  auto& prevPc=state.prevPc;
+  auto& prevClusters=state.prevClusters;
   const struct_message* cfg = config ? config : &myData;
-
-  static unsigned long lastUpdate = 0;
-  static uint32_t* lastColors = nullptr;
-  static int lastPixelCount = 0;
 
   int pc = data->pixelCount;
   if (pc <= 0) return;
 
   // (Re)allocate cache if size changed
   if (pc != lastPixelCount) {
-    if (lastColors) delete[] lastColors;
-    lastColors = new uint32_t[pc];
     for (int i = 0; i < pc; i++) lastColors[i] = 0;
     lastPixelCount = pc;
   }
 
-  // Map speed to update interval (slow=120ms fast=18ms)
-  uint32_t interval = map(constrain(cfg->speed, 1, 100), 1, 100, 120, 18);
-  unsigned long now = millis();
-  bool doUpdate = (now - lastUpdate) >= interval;
+  // Map speed to update interval (slow=120ms fast=50ms)
+  uint32_t interval = map(constrain(cfg->speed, 1, 100), 1, 100, 120, 50);
+  uint32_t now = data->now();
+  bool doUpdate = state.timer.steps(now,interval);
   if (!doUpdate) {
     // Reuse previous frame
     for (int i = 0; i < pc; i++) data->setPixelColor(i, lastColors[i]);
     return;
   }
-  lastUpdate = now;
 
   // Base (fallback) candle color
-  uint32_t base = (cfg->colorOne != 0) ? cfg->colorOne : 0xFF8A2C; // warm amber
+  uint32_t base = cfg->colorOne; // warm amber
   uint8_t baseR = (base >> 16) & 0xFF;
   uint8_t baseG = (base >> 8) & 0xFF;
   uint8_t baseB = base & 0xFF;
@@ -43,9 +50,7 @@ void mode_candle(StripData* data, const struct_message* config) {
   if (clusterCount > 16) clusterCount = 16;
 
   // Precompute cluster centers
-  static int centers[16];
-  static int prevPc = -1;
-  static int prevClusters = -1;
+
   if (cfg->updated || prevPc != pc || prevClusters != clusterCount) {
     for (int c = 0; c < clusterCount; c++) {
       centers[c] = (int)(( (float)c + 0.5f) * pc / clusterCount);
@@ -58,7 +63,7 @@ void mode_candle(StripData* data, const struct_message* config) {
   float smooth = map(constrain(cfg->speed, 1, 100), 1, 100, 90, 30) / 100.0f;
 
   // Overall brightness ceiling from intensity
-  float intensityScale = constrain(cfg->intensity, 1, 100) / 100.0f;
+  float intensityScale = constrain(cfg->intensity, 0, 100) / 100.0f;
 
   // For each pixel compute distance to nearest candle center for spatial falloff
   for (int i = 0; i < pc; i++) {
@@ -73,13 +78,13 @@ void mode_candle(StripData* data, const struct_message* config) {
 
     // Random flicker components
     // Base random between 0.55 and 1.00
-    float rnd = (random(55, 101)) / 100.0f;
+    float rnd = (data->random(55, 101)) / 100.0f;
 
     // Occasional deep dip
-    if (random(0, 1000) < 3) rnd *= 0.35f;
+    if (data->random(0, 1000) < 3) rnd *= 0.35f;
 
     // Occasional brief surge
-    if (random(0, 1000) < 5) rnd = min(1.15f, rnd * 1.15f);
+    if (data->random(0, 1000) < 5) rnd = min(1.15f, rnd * 1.15f);
 
     // Combine
     float target = rnd * falloff * intensityScale;

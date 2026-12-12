@@ -1,28 +1,54 @@
 # Lights
 
-Lights is one integrated browser, firmware, and hardware project for music/DJ-aware addressable LED installations.
+[Open Lights](https://karpatic.github.io/lights/bt.html) to animate a strip from the microphone on your phone. [Open WebDeckDJ](https://karpatic.github.io/webdeckdj/) to drive it from a DJ mix.
 
-The authoritative browser app is [`index.html`](index.html), rendered from the active notebooks in [`ipynb/`](ipynb/). The app includes the notebook dashboard, Web Bluetooth control through [`lights.js`](lights.js) and [`bt.html`](bt.html), active browser file/Web Serial tooling in [`upload.html`](upload.html) and [`web.js`](web.js), audio/Meyda/DJ planning notes, and ESP32 mesh planning notes.
+The notebook dashboard in [index.html](index.html) links to the [Lights controller](bt.html). The controller previews all 31 effects and layered scenes locally, using the firmware renderer compiled to WebAssembly. Bluetooth is optional for the preview.
 
-Start with [`PROJECT_STATE.md`](PROJECT_STATE.md) for current status and resume order.
+Start with `PROJECT_STATE.md` for current status and resume order.
+
+## Use the phone microphone
+
+Open [the controller](bt.html) in Chrome on Android over HTTPS. It works as a static page under a GitHub Pages project path. A plain HTTP link to a laptop's LAN address will leave microphone and Bluetooth access unavailable.
+
+1. Check the LED count beside the preview before connecting. Tap it to edit the count. The first preset on a small touchscreen starts at 15. **Presets → Save current** keeps changes to this preset on this browser.
+2. Tap **Start mic**, allow microphone access and watch the preview. Turn up **Mic gain** if the three meters barely move. Turn it down if they stay full. Try **Music response → Try a mix → Three bands** for three groups of five LEDs.
+3. Disconnect any other controller from the board. Tap **Connect Bluetooth** and select **Music Strip**. Connecting applies the current preset. A running mic drives a compatible strip automatically, in either connection order. Uncheck **Send to strip** to keep listening in preview only.
+4. Keep Lights visible. **Stop mic** releases the microphone and restores the unmodulated controls. Leaving the page also stops capture. Closing a tab abruptly or losing Bluetooth can leave the last values on the strip.
+
+The mic hears the room. Audio stays in the browser and never plays through the speaker. Only light settings go to the ESP32.
+
+## Try it locally
+
+Run `npm start` with Node 18.17 or newer. Open [the controller](http://localhost:8000/bt.html). Keep the tab visible for smooth playback.
+
+1. Pick an effect or a layered preset. The preview follows the strip from left to right, then down to the next row. Shift rotates the preceding pattern, so try Static Tri-Color first. Sunrise and sunset durations use real minutes.
+2. Open **Music response**, choose **Try a mix → Three bands** and press **Test beat**. On 15 LEDs each band gets five pixels. For your own music choose **Audio file** or **Tab audio**. Choose **Use effect mix** to start with the selected effect's own routes.
+3. Choose the frequency, response, destination and signed amount for each route. **Depth** blends between the original pattern and the music. **Save current** stores the draft with this local preset. **Save file** downloads a portable pattern and its routes.
+4. For a DJ set, disconnect the controller, open **Audio FX** in WebDeckDJ and choose **Open mix**. WebDeckDJ follows its own master and connects directly to Music Strip. Use **Open mix** in Lights to bring an edited file back as a new preset. The receiving app keeps its own LED count, brightness and hardware settings.
+5. For files, the test beat and tab audio, connect the intended device and check **Send to strip**. Live firmware and older protocol 2 boards with instant transitions are supported. Music updates run at most ten times per second. Pausing the audio or pressing **Stop** restores the authored values. **Pause preview** affects only the canvas.
+
+Try **Shoreline** to blend two patterns by hand. **Cue A** and **Cue B** preview either side privately. **Side step** swaps the end colors on strong bass hits. In WebDeckDJ, **Link DJ fader** ties the lights to the crossfader, and **Lights practice** in the crate has two short recordings for trying a transition.
+
+See the [music guide and JavaScript API](music/README.md) and [integration study](music/study.md).
 
 ## Project Map
 
-- Browser app shell and notebook router: [`index.html`](index.html), [`index.css`](index.css)
-- Active notebooks: [`ipynb/`](ipynb/)
-- BLE controller: [`bt.html`](bt.html), [`bt.css`](bt.css), [`lights.js`](lights.js)
-- Browser file/Web Serial tooling: [`upload.html`](upload.html), [`web.js`](web.js)
-- Firmware and lighting modes: [`src/`](src/), [`platformio.ini`](platformio.ini)
-- Earlier firmware/reference sketches: [`lightstrip/`](lightstrip/)
-- Compact ESP32-S3 controller hardware: [`hardware/compact-esp32-s3-led-controller-v2/`](hardware/compact-esp32-s3-led-controller-v2/)
-- Media/reference assets used by notebooks: [`rsc/`](rsc/)
+- Browser app shell and notebook router: `index.html`, `index.css`
+- Active notebooks: `ipynb/`
+- BLE controller: `bt.html`, `bt.css`, `lights.js`
+- Strip simulation and audio inputs live in `preview/`. Shared audio controls live in `music/`.
+- Browser file/Web Serial tooling: `upload.html`, `web.js`
+- Firmware and lighting modes: `src/`, `platformio.ini`
+- Earlier firmware/reference sketches: `lightstrip/`
+- Compact ESP32-S3 controller hardware: `hardware/compact-esp32-s3-led-controller-v2/`
+- Media/reference assets used by notebooks: `rsc/`
 
-## Current Gaps
+## Firmware and hardware limits
 
-- Web Bluetooth control is implemented in [`lights.js`](lights.js) and writes JSON payloads to the configured BLE characteristic. Current firmware still targets generic `esp32dev`, defaults LED data to GPIO15, and does not enforce `maxCurrent`.
-- V2 hardware targets ESP32-S3-MINI-1-N8 and GPIO18 through a 5 V AHCT buffer. Firmware needs an ESP32-S3 target, GPIO18 alignment, current limiting, and bench validation before V2 is release-ready.
-- [`upload.html`](upload.html) and [`web.js`](web.js) restore the active browser FileReader/Web Serial tooling. The present firmware does not implement the `CMD:*` upload protocol yet, so PlatformIO remains the confirmed firmware build/upload path.
-- Audio/Meyda and DJ control are active project concepts in the notebooks and external DJ-panel notes. Repository search does not show an implemented local runtime using `AudioContext`, `decodeAudioData`, `showDirectoryPicker`, or `showOpenFilePicker`.
+- Web Bluetooth supports correlated applied/error responses on a separate status characteristic, stable read-only capability snapshots, and legacy negotiation only after an actual `Ready`/`OK` response. Classic ESP32 builds use a 3000 mA ceiling for the user-assumed 5V / 15W, 300-LED setup; the S3 prototype retains a zero ceiling. Final-frame brightness/current scaling remains enabled.
+- V2 hardware targets ESP32-S3-MINI-1-N8 and GPIO18 through a 5 V AHCT buffer. Firmware compilation now covers that configuration; electrical, fixture, current, timing and BLE bench validation remain release gates.
+- The [serial page](upload.html) displays local source files and serial logs. Browser flashing is disabled because the firmware has no upload handler. Use PlatformIO with the matching board environment.
+- The firmware targets 40 frames per second up to 500 LEDs, tapering to 20 at 1,000. Transfers cover the configured strip, with one extra tail clear after shortening. These are scheduling targets. The simulator cannot measure a board's timing, current or radio behavior.
 - ESP32 mesh behavior is documented in the ESP32 and plan notebooks as ESP-NOW/ad-hoc mesh work. The checked-in firmware does not yet implement that mesh network.
 
 ## Active Hardware
@@ -50,8 +76,11 @@ The earlier [`2026-07-30` snapshot](hardware/compact-esp32-s3-led-controller-v2/
 ## Local Verification
 
 ```bash
+npm test
 npm run build
 npm start
 ```
 
-`npm run build` validates the restored active route map, notebook JSON, internal links, and required local runtime files. `npm start` serves the app at `http://localhost:8000/`.
+`npm run build` checks the notebooks, links, runtime files and bundled renderer fingerprint. The bundled preview runs without a compiler. After changing firmware, host stubs or the renderer bridge, run `WASI_SDK_PATH=/path/to/wasi-sdk-25.0 npm run build:preview`. The builder uses ArduinoJson 6.21.6 from `.pio/libdeps/esp32dev/ArduinoJson/src` or `ARDUINOJSON_DIR`. Include the refreshed `preview/renderer.wasm` and `preview/renderer.sha256` with the source change.
+
+`npm test` runs the browser client, bundled renderer and firmware with host I/O mocks. See [test requirements and board-build commands](tests/host/README.md).

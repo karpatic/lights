@@ -8,20 +8,28 @@
 // direction to optionally reverse wave travel (0 forward, 1 reverse),
 // colorOne (if non-zero) to tint highlights.
 void mode_pacifica(StripData* data, const struct_message* config) {
+  struct State {
+    uint32_t lastMillis = 0;
+    float phase1 = 0, phase2 = 0, phase3 = 0, phase4 = 0;
+  };
+  auto& state=data->state<State>();
+  auto& lastMillis=state.lastMillis;
+  auto& phase1=state.phase1;
+  auto& phase2=state.phase2;
+  auto& phase3=state.phase3;
+  auto& phase4=state.phase4;
   const struct_message* cfg = config ? config : &myData;
 
   // Static state for smooth animation
-  static uint32_t lastMillis = 0;
-  static float phase1 = 0, phase2 = 0, phase3 = 0, phase4 = 0;
 
-  uint32_t now = millis();
+  uint32_t now = data->now();
   uint32_t delta = now - lastMillis;
   lastMillis = now;
 
   if (delta > 100) delta = 100; // clamp large gaps
 
   // Map speed (1-100) to phase increments (base speeds for each layer)
-  float speedScale = map(cfg->speed, 1, 100, 5, 120) / 1000.0f; // overall multiplier
+  float speedScale = map(cfg->speed, 0, 100, 5, 120) / 1000.0f; // overall multiplier
   // Individual layer speeds (different to create parallax)
   float inc1 = 12.0f * speedScale;
   float inc2 =  9.0f * speedScale;
@@ -41,7 +49,7 @@ void mode_pacifica(StripData* data, const struct_message* config) {
   if (phase4 > 10000) phase4 -= 10000;
 
   // Intensity controls brightness ceiling
-  float brightnessScale = constrain(cfg->intensity, 1, 100) / 100.0f;
+  float brightnessScale = constrain(cfg->intensity, 0, 100) / 100.0f;
 
   // Optional direction reverse
   int dir = (cfg->direction == 1) ? -1 : 1;
@@ -83,7 +91,7 @@ void mode_pacifica(StripData* data, const struct_message* config) {
   uint32_t tint = cfg->colorOne;
 
   for (int i = 0; i < data->pixelCount; i++) {
-    float n = (float)i / (float)(data->pixelCount - 1);
+    float n = (float)i / (float)max(1, data->pixelCount - 1);
     if (dir < 0) n = 1.0f - n;
 
     // Layered wave contributions
@@ -114,11 +122,6 @@ void mode_pacifica(StripData* data, const struct_message* config) {
     g = (uint8_t)(g * edgeDim);
     b = (uint8_t)(b * edgeDim);
 
-    // Apply brightness scale
-    r = (uint8_t)(r * brightnessScale);
-    g = (uint8_t)(g * brightnessScale);
-    b = (uint8_t)(b * brightnessScale);
-
     // Optional tint blend in highlights (higher t)
     if (tintEnabled && t > 0.65f) {
       float tt = (t - 0.65f) / 0.35f; // 0..1
@@ -130,6 +133,11 @@ void mode_pacifica(StripData* data, const struct_message* config) {
       g = lerp8(g, tg, tt * 0.6f);
       b = lerp8(b, tb, tt * 0.6f);
     }
+
+    // Apply brightness scale
+    r = (uint8_t)(r * brightnessScale);
+    g = (uint8_t)(g * brightnessScale);
+    b = (uint8_t)(b * brightnessScale);
 
     data->setPixelColor(i, strip.Color(r, g, b));
   }

@@ -4,46 +4,40 @@
 
 // Bouncing balls effect - uses effect_fade for trails and manual ball physics
 void mode_bouncing_balls(StripData* data, const struct_message* config) {
+  struct State {
+    EffectTimer timer;
+    float ballPositions[8] = {};
+    float ballVelocities[8] = {};
+    float launchSpeed = 0;
+  };
+  auto& state=data->state<State>();
+  auto& ballPositions=state.ballPositions;
+  auto& ballVelocities=state.ballVelocities;
   const struct_message* cfg = config ? config : &myData;
-  
-  static unsigned long lastUpdate = 0;
-  static float ballPositions[8];
-  static float ballVelocities[8];
-  static uint32_t ballColors[8];
-  static bool initialized = false;
-  
-  if (!initialized || cfg->updated) {
-    // Initialize balls
-    int ballCount = map(cfg->intensity, 1, 100, 2, 8);
-    for (int i = 0; i < ballCount; i++) {
-      ballPositions[i] = random(0, data->pixelCount);
-      ballVelocities[i] = random(50, 150) / 100.0f;
-      ballColors[i] = (i < 3) ? (i == 0 ? cfg->colorOne : (i == 1 ? cfg->colorTwo : cfg->colorThree)) : randomColor();
-      if (ballColors[i] == 0) ballColors[i] = randomColor(); // Ensure non-zero colors
+  constexpr float gravity = 0.05f;
+
+  if (!state.launchSpeed) {
+    // v^2 = 2gh. Compensate for subtracting gravity before each position
+    // update. A relaunch should cover most of the strip even after many bounces.
+    state.launchSpeed = sqrtf(2 * gravity * max(1, data->pixelCount - 1)) + gravity / 2;
+    for (int i = 0; i < 8; i++) {
+      ballPositions[i] = data->random(0, data->pixelCount);
+      ballVelocities[i] = state.launchSpeed * data->random(30, 81) / 100.0f;
     }
-    initialized = true;
   }
   
-  unsigned long now = millis();
+  uint32_t now = data->now();
   
   // Speed controls animation rate
-  uint32_t updateInterval = map(cfg->speed, 1, 100, 50, 5);
+  uint32_t updateInterval = map(cfg->speed, 0, 100, 250, 50);
   
-  if (now - lastUpdate >= updateInterval) {
-    lastUpdate = now;
-    
+  if (state.timer.steps(now,updateInterval)) {
     // Apply fade effect for trails
-    StripData* fadeResult = effect_fade(data, 85); // 85% fade for ball trails
-    
-    // Copy faded result back
-    for (int i = 0; i < data->pixelCount; i++) {
-      data->setPixelColor(i, fadeResult->getPixelColor(i));
-    }
-    delete fadeResult;
-    
+    effect_fade(data, map(cfg->intensity,0,100,50,95)); // 85% fade for ball trails
+
     // Update and draw balls
-    int ballCount = map(cfg->intensity, 1, 100, 2, 8);
-    float gravity = 0.05f;
+    int ballCount = constrain(cfg->count,0,8);
+    const uint32_t colors[] = {cfg->colorOne, cfg->colorTwo, cfg->colorThree};
     
     for (int i = 0; i < ballCount; i++) {
       // Apply gravity
@@ -54,8 +48,8 @@ void mode_bouncing_balls(StripData* data, const struct_message* config) {
       if (ballPositions[i] <= 0) {
         ballPositions[i] = 0;
         ballVelocities[i] *= -0.8f; // Energy loss on bounce
-        if (ballVelocities[i] < 0.5f) {
-          ballVelocities[i] = random(50, 120) / 100.0f; // Reset if too slow
+        if (ballVelocities[i] < state.launchSpeed * 0.55f) {
+          ballVelocities[i] = state.launchSpeed * data->random(86, 101) / 100.0f;
         }
       }
       
@@ -65,11 +59,7 @@ void mode_bouncing_balls(StripData* data, const struct_message* config) {
         ballVelocities[i] *= -0.8f;
       }
       
-      // Draw ball
-      int pos = (int)ballPositions[i];
-      if (pos >= 0 && pos < data->pixelCount) {
-        data->setPixelColor(pos, ballColors[i]);
-      }
+      data->setPixelColor(int(ballPositions[i]+0.5f), colors[i%3]);
     }
   }
 }

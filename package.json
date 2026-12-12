@@ -4,8 +4,11 @@
   "description": "Firmware, BLE browser controls, project notes, and hardware records for ESP32 LED lighting.",
   "main": "dev-server.js",
   "scripts": {
-    "build": "node validate-site.js",
-    "start": "node dev-server.js"
+    "build": "node validate-site.js && node scripts/build-preview.cjs --check",
+    "build:preview": "node scripts/build-preview.cjs",
+    "start": "node dev-server.js",
+    "test": "node scripts/generate-effects.cjs --check && node --test tests/host/music-*.test.mjs && node tests/host/browser.cjs && node tests/host/browser-review.cjs && node tests/host/scene-browser.cjs && node tests/host/live-controller.cjs && node tests/host/preview.mjs && node tests/host/serial.cjs && bash tests/host/build-host.sh && python3 tests/host/run-tests.py",
+    "generate:effects": "node scripts/generate-effects.cjs"
   },
   "repository": {
     "type": "git",
@@ -28,9 +31,9 @@
     "github-pages"
   ],
   "author": "Carlos Karpati",
-  "license": "MIT", 
+  "license": "MIT",
   "homepage": "https://karpatic.github.io/lights/",
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=18.17.0"
   }
 }

@@ -183,7 +183,7 @@ for (const [alias, target] of Object.entries(aliases)) {
   }
 }
 
-for (const required of ['PROJECT_STATE.md', 'README.md', 'bt.html', 'lights.js', 'upload.html', 'web.js']) {
+for (const required of ['PROJECT_STATE.md', 'README.md', 'bt.html', 'bt.css', 'lights.js', 'preview/engine.mjs', 'preview/strip.mjs', 'preview/music.mjs', 'preview/strip.css', 'preview/renderer.wasm', 'upload.html', 'web.js']) {
   if (!fileExists(required)) {
     fail(`Missing required file ${required}`);
   }

@@ -1,23 +1,18 @@
 #include "lighting.h"
-#include "communications.h"
-#include <Arduino.h>
 
-// Blink between colorOne and colorTwo
-void mode_blink_toggle(StripData* data, const struct_message* config) { 
-  const struct_message* cfg = config ? config : &myData;
-  StripData* colorSource = createColoredStripData(data->pixelCount, cfg->colorOne);
-  StripData* colorSourceTwo = createColoredStripData(data->pixelCount, cfg->colorTwo);
-  // Use speed to calculate blink interval
-  uint32_t blinkInterval = map(cfg->speed, 1, 100, 1000, 100); // Slower speed = longer interval
-  StripData* blinkResult = effect_blink(colorSource, colorSourceTwo, blinkInterval);
-  
-  // Copy result to actual strip data
-  for (int i = 0; i < data->pixelCount; i++) {
-    data->setPixelColor(i, blinkResult->getPixelColor(i));
+void mode_blink_toggle(StripData* data, const struct_message* config) {
+  struct State {
+    EffectTimer timer;
+    bool on=false;
+  };
+  auto& state=data->state<State>();
+  auto& on=state.on;
+  const auto* cfg=config ? config : &myData;
+
+  uint32_t interval=map(cfg->speed,0,100,1000,100);
+  if(state.timer.steps(data->now(),interval)) {
+    on=!on;
   }
-  
-  // Clean up temporary data
-  delete colorSource;
-  delete colorSourceTwo;
-  delete blinkResult;
+  uint32_t out=on ? cfg->colorOne : cfg->colorTwo;
+  for(int i=0;i<data->pixelCount;i++) data->pixels[i]=out;
 }

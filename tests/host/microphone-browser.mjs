@@ -1,0 +1,226 @@
+// Run against the Lights static server with LIGHTS_TEST_URL, PLAYWRIGHT_MODULE
+// and CHROME_BIN if needed. Chromium reads our WAVE instead of a real microphone.
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const url = process.env.LIGHTS_TEST_URL || 'http://127.0.0.1:8000/bt.html';
+
+function bassPulse() {
+  // Repeating 110 Hz bass followed by silence, both long enough for the
+  // analyser and the slower strip writer to reach their steady values.
+  const rate = 48000;
+  const wave = Buffer.alloc(44 + 2 * rate);
+  wave.write('RIFF');
+  wave.writeUInt32LE(wave.length - 8, 4);
+  wave.write('WAVEfmt ', 8);
+  wave.writeUInt32LE(16, 16);
+  wave.writeUInt16LE(1, 20);
+  wave.writeUInt16LE(1, 22);
+  wave.writeUInt32LE(rate, 24);
+  wave.writeUInt32LE(rate * 2, 28);
+  wave.writeUInt16LE(2, 32);
+  wave.writeUInt16LE(16, 34);
+  wave.write('data', 36);
+  wave.writeUInt32LE(rate * 2, 40);
+  for (let i = 0; i < rate / 2; i++) {
+    wave.writeInt16LE(Math.round(24000 * Math.sin(2 * Math.PI * 110 * i / rate)), 44 + i * 2);
+  }
+  return wave;
+}
+
+function devices() {
+  const writes = window.writes = [];
+  const statusUuid = 'beb5483e-36e1-4688-b7f5-ea07361b2625';
+  const bytes = text => new TextEncoder().encode(text);
+  const status = Object.assign(new EventTarget(), { async startNotifications() { return this; } });
+  const info = { readValue: async () => bytes(JSON.stringify({
+    protocol: 2, pixelPin: 15, currentCeiling: 3000, live: 1, statusUuid, scene: [2,6,512], registry: 1
+  })) };
+  const device = Object.assign(new EventTarget(), { name: 'Music Strip', id: 'test-mic' });
+  const command = {
+    service: { device },
+    async writeValueWithResponse(data) {
+      const payload = JSON.parse(new TextDecoder().decode(data));
+      writes.push(payload);
+      if (window.holdDim && payload.brightness < 20) {
+        window.holdDim = false;
+        await new Promise(resolve => { window.finishDim = resolve; });
+      }
+      window.lastAck = payload.id;
+      status.value = bytes('A:' + payload.id);
+      status.dispatchEvent(new Event('characteristicvaluechanged'));
+    }
+  };
+  device.gatt = { connected: true, getPrimaryService: async () => ({
+    getCharacteristic: async uuid => uuid === statusUuid ? status : uuid.endsWith('24') ? info : command
+  }) };
+  Object.defineProperty(navigator, 'bluetooth', { value: {
+    getDevices: async () => [], requestDevice: async () => device
+  } });
+
+  const capture = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  window.inputs = [];
+  navigator.mediaDevices.getUserMedia = async options => {
+    inputs.push(options);
+    if (window.deny) throw new DOMException('Denied', 'NotAllowedError');
+    const stream = await capture(options);
+    window.track = stream.getAudioTracks()[0];
+    if (window.deferInput) await new Promise(resolve => { window.completeInput = resolve; });
+    return stream;
+  };
+  const connect = AudioNode.prototype.connect;
+  window.speakerConnections = 0;
+  AudioNode.prototype.connect = function (target, ...rest) {
+    if (target === this.context.destination) window.speakerConnections++;
+    return connect.call(this, target, ...rest);
+  };
+}
+
+async function check(browser, mobile) {
+  const page = await browser.newPage({
+    viewport: { width: mobile ? 360 : 1280, height: 820 }, isMobile: mobile, hasTouch: mobile
+  });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.setDefaultTimeout(7000);
+  await page.addInitScript(devices);
+  await page.goto(url);
+  const el = id => page.locator('#' + id);
+  const tap = id => mobile ? el(id).tap() : el(id).click();
+  await page.waitForSelector('#stripCount:not(:empty)');
+  await tap('stripCount');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'ledCount');
+  if (mobile) assert.equal(await el('ledCount').inputValue(), '15');
+  else await el('ledCount').fill('15');
+  await tap('settingsClose');
+  await page.waitForFunction(() => document.querySelector('#stripCount').textContent === '15 LEDs');
+  const connect = async () => {
+    const before = await page.evaluate(() => writes.length);
+    await tap('btConnect');
+    await page.waitForFunction(before => writes.length > before && !window.bleConnecting, before);
+  };
+  // The user can either connect first or listen in preview before pairing.
+  if (!mobile) await connect();
+  assert.equal(await page.evaluate(() => inputs.length), 0);
+  await tap('phoneMic');
+  await page.waitForFunction(() => window.track?.readyState === 'live' && document.querySelector('#levelMeter').value > 0.25);
+  assert.equal(await el('phoneMic').getAttribute('aria-pressed'), 'true');
+  assert.ok(await el('micGain').isVisible());
+  const input = await page.evaluate(() => inputs[0]);
+  assert.ok(input.audio && !input.video);
+  if (mobile) {
+    // The preview uses the actual firmware renderer. For the centered
+    // 15-pixel red strip, the central pixel should follow the bass.
+    const readPixel = loud => page.waitForFunction(loud => {
+      const meter = document.querySelector('#levelMeter');
+      if (loud ? meter.value < 0.8 : meter.value > 0.2) return false;
+      const canvas = document.querySelector('#stripCanvas');
+      return [canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[0]];
+    }, loud).then(handle => handle.jsonValue());
+    const [peak] = await readPixel(true);
+    const [quiet] = await readPixel(false);
+    assert.ok(peak > quiet, 'the local preview follows the microphone before connecting');
+    assert.equal(await page.evaluate(() => writes.length), 0);
+    await connect();
+  }
+  await page.waitForFunction(() => document.querySelector('#sendMusic').checked &&
+    new Set(writes.map(w => w.brightness).filter(Number.isInteger)).size >= 3);
+  assert.equal(await page.evaluate(() => writes[0].ledCount), 15);
+  assert.equal(await page.evaluate(() => speakerConnections), 0, 'the mic never feeds the speaker');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.equal(await page.evaluate(() => window.myData.brightness), 20, 'preset stays dry');
+  if (!await el('soundPanel').evaluate(panel => panel.open)) await tap('soundPanel summary');
+  if (mobile) {
+    await tap('sendMusic');
+    await page.waitForFunction(() => writes.at(-1).brightness === 20 && !window.processing);
+    await tap('bleDisconnect');
+    await connect();
+    assert.equal(await el('sendMusic').isChecked(), false, 'reconnecting respects a manual opt-out');
+    const before = await page.evaluate(() => writes.length);
+    await page.waitForFunction(() => document.querySelector('#levelMeter').value > 0.8);
+    await page.waitForFunction(() => document.querySelector('#levelMeter').value < 0.2);
+    assert.equal(await page.evaluate(() => writes.length), before, 'preview continues with output disabled');
+    await tap('sendMusic');
+    await page.waitForFunction(() => writes.at(-1).brightness < 20);
+  }
+  await tap(mobile ? 'phoneMic' : 'stopAudio');
+  await page.waitForFunction(() => track.readyState === 'ended' && !window.processing &&
+    writes.at(-1).brightness === 20 && !document.querySelector('#sendMusic').checked);
+  assert.equal(await el('phoneMic').getAttribute('aria-pressed'), 'false');
+  assert.equal(await el('levelMeter').evaluate(m => m.value), 0);
+
+  const count = await page.evaluate(() => { window.deny = true; return writes.length; });
+  await tap('phoneMic');
+  await page.waitForFunction(() => inputs.length === 2 && /denied|allow|permission|blocked/i.test(document.querySelector('#micStatus').textContent));
+  assert.equal(await el('sendMusic').isChecked(), false);
+  assert.equal(await page.evaluate(() => writes.length), count, 'denied audio cannot change the strip');
+  // The browser can finish a permission prompt after the user has moved
+  // to another source. The late microphone must release its tracks.
+  await page.evaluate(() => { window.deny = false; window.deferInput = true; });
+  await tap('phoneMic');
+  await page.waitForFunction(() => window.completeInput);
+  if (!await el('soundPanel').evaluate(panel => panel.open)) await tap('soundPanel summary');
+  await tap('testBeat');
+  await page.evaluate(() => completeInput());
+  await page.waitForFunction(() => track.readyState === 'ended');
+  await page.waitForFunction(() => document.querySelector('#levelMeter').value > 0.2);
+  assert.equal(await el('sendMusic').isChecked(), false, 'file playback is still opt-in');
+  await tap('stopAudio');
+
+  // Interrupt a dimmed frame. Never leave capture running in the background.
+  await page.evaluate(() => { window.deferInput = false; });
+  if (mobile) {
+    for (const action of ['twice', 'stopFirst', 'restart']) {
+      await page.evaluate(() => { window.holdDim = true; window.finishDim = null; });
+      await tap('phoneMic');
+      await page.waitForFunction(() => window.finishDim);
+      if (action === 'stopFirst') await tap('phoneMic');
+      await tap('bleDisconnect');
+      if (action === 'twice') await el('bleDisconnect').evaluate(button => button.click());
+      if (action === 'restart') {
+        await tap('phoneMic');
+        await page.waitForFunction(() => track.readyState === 'live');
+        assert.equal(await el('sendMusic').isChecked(), false);
+      }
+      assert.ok(await page.evaluate(() => !!window.charac), 'keep the link until the pending write finishes');
+      await page.evaluate(() => finishDim());
+      await page.waitForFunction(() => !window.charac);
+      assert.equal(await page.evaluate(() => writes.at(-1).brightness), 20, 'restore before disconnect');
+      assert.ok(await page.evaluate(() => lastAck === writes.at(-1).id));
+      if (action === 'restart') await tap('phoneMic');
+      assert.equal(await page.evaluate(() => track.readyState), 'ended');
+      await connect();
+    }
+  }
+  await tap('phoneMic');
+  await page.waitForFunction(() => track.readyState === 'live' && writes.at(-1).brightness < 20);
+  await page.evaluate(mobile => {
+    if (mobile) {
+      Object.defineProperty(document, 'hidden', { value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    } else track.dispatchEvent(new Event('mute'));
+  }, mobile);
+  await page.waitForFunction(() => track.readyState === 'ended' && writes.at(-1).brightness === 20);
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
+const folder = await mkdtemp(join(tmpdir(), 'lights-mic-'));
+let browser;
+try {
+  const path = join(folder, 'pulse.wav');
+  await writeFile(path, bassPulse());
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', headless: true,
+    args: ['--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+      '--use-file-for-fake-audio-capture=' + path]
+  });
+  await check(browser, true);
+  await check(browser, false);
+  console.log('PASS Chromium fake microphone, mobile and desktop, both connection orders, 15 LEDs, automatic BLE writes, opt-out through reconnect, no feedback, stop, denial, late permission, file fallback and interruption.');
+} finally {
+  await browser?.close();
+  await rm(folder, { recursive: true, force: true });
+}

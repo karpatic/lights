@@ -4,25 +4,27 @@
 
 // Colorloop - cycles all LEDs through rainbow colors
 void mode_colorloop(StripData* data, const struct_message* config) {
+  struct State {
+    EffectTimer timer;
+    uint8_t colorCounter = 0;
+  };
+  auto& state=data->state<State>();
+  auto& colorCounter=state.colorCounter;
   const struct_message* cfg = config ? config : &myData;
-  static unsigned long lastUpdate = 0;
-  static uint8_t colorCounter = 0;
-  
-  unsigned long now = millis();
+
+  uint32_t now = data->now();
   
   // Calculate update interval based on speed (1-100)
-  uint32_t loopInterval = map(cfg->speed, 1, 100, 500, 1); // Much faster: 1ms at max speed
+  uint32_t loopInterval = map(cfg->speed, 0, 100, 500, 50);
   
-  if (now - lastUpdate >= loopInterval) {
-    lastUpdate = now;
-    
+  if (state.timer.steps(now,loopInterval)) {
     // Get rainbow color from wheel
     uint32_t rainbowColor = Wheel(colorCounter);
     
     // Apply intensity adjustment if needed
     if (cfg->intensity < 100) {
       // Blend with white/black based on intensity
-      uint8_t intensityFactor = map(cfg->intensity, 1, 100, 0, 255);
+      uint8_t intensityFactor = map(cfg->intensity, 0, 100, 0, 255);
       uint8_t r = (rainbowColor >> 16) & 0xFF;
       uint8_t g = (rainbowColor >> 8) & 0xFF;
       uint8_t b = rainbowColor & 0xFF;
@@ -41,6 +43,6 @@ void mode_colorloop(StripData* data, const struct_message* config) {
     }
     
     // Increment color counter for next cycle - larger step for faster color changes
-    colorCounter += map(cfg->speed, 1, 100, 2, 8); // Variable step based on speed
+    colorCounter += map(cfg->speed, 0, 100, 2, 8); // Variable step based on speed
   }
 }
