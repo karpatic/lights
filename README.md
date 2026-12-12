@@ -17,6 +17,10 @@ Open [the controller](bt.html) in Chrome on Android over HTTPS. It works as a st
 
 The mic hears the room. Audio stays in the browser and never plays through the speaker. Only light settings go to the ESP32.
 
+**Effect** changes the pattern and keeps your brightness setting. Open **Music response** and choose **Use effect mix** to let each effect respond to different parts of the sound. Try **Relay** under **Try a mix** for a small message on each strong bass hit. At zero brightness, manual edits still reach the strip while automatic music updates pause.
+
+If the preview fails to load, the controls still work. **Retry preview** brings the simulation back without restarting the mic.
+
 ## Try it locally
 
 Run `npm start` with Node 18.17 or newer. Open [the controller](http://localhost:8000/bt.html). Keep the tab visible for smooth playback.

@@ -40,8 +40,9 @@ export function audioInput(onChange) {
   const choose = document.getElementById('chooseTrack');
   const mic = document.getElementById('phoneMic');
   const micStatus = document.getElementById('micStatus');
+  const micTitle = document.getElementById('micTitle');
   const gain = document.getElementById('micGain');
-  let context, analyser, analyze, fileSource, stream, streamSource, url;
+  let context, analyser, analyze, fileSource, stream, streamSource, url, highSince;
   let microphone = false, requesting = false, micGain, wakeLock;
   let version = 0;
   const unavailable = !window.isSecureContext ? 'Open Lights over HTTPS to use the mic.'
@@ -51,7 +52,8 @@ export function audioInput(onChange) {
     mic.querySelector('span').textContent = requesting ? 'Cancel' : microphone ? 'Stop mic' : 'Start mic';
     mic.setAttribute('aria-pressed', String(microphone));
     document.getElementById('micControls').hidden = !microphone;
-    document.getElementById('micTitle').textContent = microphone ? 'Listening' : 'Phone mic';
+    highSince = undefined;
+    micTitle.textContent = microphone ? 'Listening' : 'Phone mic';
     micStatus.textContent = message || unavailable || 'Audio stays on this device.';
   }
   showMic();
@@ -234,5 +236,16 @@ export function audioInput(onChange) {
   });
   stop.addEventListener('click', () => reset());
   window.addEventListener('pagehide', () => reset());
-  return now => analyze(now);
+  return now => {
+    const sample = analyze(now);
+    if (microphone) {
+      // A pinned response can make a working strip look unresponsive.
+      if (sample.all.level < .98) highSince = undefined;
+      else highSince ??= now;
+      const title = highSince != null && now - highSince >= 1000 && +gain.value > +gain.min
+        ? 'Try less gain' : 'Listening';
+      if (micTitle.textContent !== title) micTitle.textContent = title;
+    }
+    return sample;
+  };
 }

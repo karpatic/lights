@@ -15,6 +15,7 @@ In WebDeckDJ, load a track, press Play and open **Audio FX**. WebDeckDJ listens 
 | Three bands | Bass, mids and highs light successive thirds. On 15 LEDs each band has five pixels. | Change the highs from Level to Hit to isolate attacks. |
 | Tidal sparks | Bass drives Pacifica speed. High hits reveal a Meteor. Mids extend its tail. A Breath modifier attached to that Meteor backs off on high notes. | Turn the Meteor opacity amount negative to let a hit uncover the water. |
 | Aurora fade | Two bases run together. Bass raises the upper Aurora's opacity. High hits pull it back, revealing Plasma. | Route a different band to the top layer's opacity. |
+| Relay | Two opposing Bass Step routes alternate the amber ends. The middle stays blue. | Lower Depth to light both ends at once. |
 | Shoreline | Three bands on A and Tidal sparks on B both hear the audience mix. | Move the fader by hand or choose Link DJ fader in WebDeckDJ. |
 | Kick flip | A bass attack brings in warm colors, then the waves return. | Select Shared and change Hit to Flow for a slower return. |
 | Side step | Strong bass hits switch the colors at the ends. The middle LEDs stay violet. | Choose A or B and change one of its three swatches. |

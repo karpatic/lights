@@ -5,7 +5,7 @@
 #stripCount, #previewState { font-size:.78rem; color:#bdcbe2; }
 #pauseStrip { margin-left:auto; padding:5px 9px; border-color:#56607a; color:#e2e8ff; background:transparent; font-size:.78rem; }
 #pauseStrip:hover { background:#293552; }
-#stripCanvas { display:block; width:100%; height:98px; margin:8px 0; }
+#stripCanvas { display:block; width:100%; height:68px; margin:8px 0; }
 #soundPanel { padding:0 16px; background:#f8faff; }
 #soundPanel summary { padding:12px 0; font-size:.92rem; font-weight:600; cursor:pointer; }
 #soundBadge { font-weight:500; color:#53627e; font-size:.8rem; margin-left:6px; }
@@ -13,7 +13,7 @@
 #soundPanel .control-note { margin:8px 0 0; overflow-wrap:anywhere; }
 .source-buttons button { font-size:.84rem; }
 #trackPlayer { width:100%; height:42px; margin-top:12px; }
-.sound-controls { margin:12px 0; display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:14px; }
+.sound-controls { margin:12px 0; display:grid; grid-template-columns:1fr 1.3fr 1fr 1fr; align-items:center; gap:14px; }
 .sound-controls label { display:block; min-width:0; }
 .sound-controls select, .sound-controls input { display:block; width:100%; margin-top:4px; }
 .sound-controls input { height:34px; accent-color:#4f46e5; }
@@ -24,20 +24,18 @@
 @media(max-width:550px) {
   .strip-screen, #soundPanel { padding-inline:12px; }
   .strip-header { gap:5px; }
-  .sound-controls { grid-template-columns:1fr 1fr; gap:8px; }
-  .sound-controls label:last-child { grid-column:1/-1; }
   .source-buttons { gap:5px; }
   .source-buttons button { padding:8px; }
 }
-.sound-controls { grid-template-columns: 1fr 1.3fr 1fr 1fr; align-items: center; }
-.sound-controls:has(#soundSimple:not([hidden])) { grid-template-columns: auto 1fr 1fr; }
-#soundSimple, #soundMix .music-enable { color: #4338ca; border-color: #a5b4fc; background: #eef2ff; }
+#mixStart { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#mixStart :is(button,select) { min-height:42px; }
+#mixStart button { color:#4338ca; border-color:#a5b4fc; background:#eef2ff; }
+#mixStart .music-message { grid-column:1/-1; }
+.sound-controls:has(#soundBandLabel[hidden]) { grid-template-columns:1fr 1fr; }
 #soundMix { margin: 16px 0; }
 #soundMix .music-input select { box-shadow: inset 0 -3px color-mix(in srgb, var(--tone) 15%, transparent); }
 @media (max-width: 830px) {
-  .sound-controls, .sound-controls:has(#soundSimple:not([hidden])) { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .sound-controls label:last-child { grid-column: auto; }
-  #soundSimple { grid-column: 1 / -1; justify-self: start; }
+  .sound-controls { grid-template-columns: 1fr 1fr; gap: 8px; }
 }
 
 #saveBeat { display: inline-block; margin-top: 5px; color: #4338ca; font-size: .84rem; }
@@ -133,11 +131,7 @@
 @media(max-width: 550px) {
   .topbar { padding: 5px 0; }
   .connection-state { padding: 7px 10px; font-size: .85rem; }
-  #bleApplyStatus { flex-basis: 140px; }
-  .editor-header { margin-bottom: 5px; gap: 6px; }
-  .editor-header h2 { font-size: 1rem; }
-  .editor-header label { font-size: .79rem; gap: 6px; }
-  #sceneBrightness { width: 62px; font-size: 1rem; }
+  .editor-header { margin-bottom: 12px; }
   #sceneCapability { margin: 5px 0 12px; }
   .mic-dock { gap: 10px; }
   #phoneMic { min-width: 112px; padding-inline: 7px; }

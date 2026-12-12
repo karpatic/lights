@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import controllerSource from './controller-source.cjs';
 import { decodeMixFile, encodeMixFile, normalizePattern, sceneTuple } from '../../music/codec.mjs';
 import { effectPatch, effects, limits } from '../../music/catalog.mjs';
 import { createRenderer } from '../../preview/engine.mjs';
 
 // Use the existing controller as an independent reference for the wire format.
 const file = name => readFileSync(new URL('../../' + name, import.meta.url));
-const editor = vm.runInNewContext(file('lights.js') + '\n;({layerDefaults,sceneTuple,normalizeSettings})',
+const editor = vm.runInNewContext(controllerSource + '\n;({layerDefaults,sceneTuple,normalizeSettings})',
   { window: { __lightsDisableAutoBind: true } });
 const registry = JSON.parse(file('effects.json'));
 const mix = {

@@ -3,14 +3,15 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lights · Strip controller</title><link rel="icon" href="data:,">
-<script>window.w=window</script><link rel="stylesheet" href="./bt.css"><link rel="stylesheet" href="./preview/strip.css?v=9"><link rel="stylesheet" href="./music/editor.css?v=8">
+<script>window.w=window</script><link rel="stylesheet" href="./bt.css?v=10"><link rel="stylesheet" href="./preview/strip.css?v=10"><link rel="stylesheet" href="./music/editor.css?v=8">
 </head>
 <body><div class="container">
-<header class="topbar"><div><h1>Lights</h1><p>BLE Controller</p></div>
+<header class="topbar"><h1>Lights</h1>
 <div class="top-actions"><button id="sidebarToggle" aria-controls="presetSidebar" aria-expanded="false">Presets</button>
-<button id="settingsOpen">Settings</button><div id="connectCard"><button class="connect-btn" id="btConnect" onclick="window.ble()">Connect Bluetooth <span class="status-indicator" id="statusIndicator"></span></button></div></div></header>
+<button id="settingsOpen">Settings</button></div></header>
 <div class="connection-state">
-<p id="bleApplyStatus" role="status" aria-live="polite">Disconnected</p>
+<p id="bleApplyStatus" role="status" aria-live="polite">Preview only</p>
+<button class="connect-btn" id="btConnect" onclick="window.ble()">Connect Bluetooth</button>
 <button id="bleRetry" hidden>Retry latest settings</button>
 <button id="bleDisconnect" hidden>Disconnect</button>
 </div>
@@ -29,8 +30,48 @@
 <p class="control-note">Connected edits apply live. Save current keeps this preset for next time.</p>
 </div></aside>
 <main class="card editor">
-<div class="editor-header"><h2 id="activeKind">Single effect</h2><label for="sceneBrightness">Brightness (%) <input id="sceneBrightness" type="number" min="0" max="100" value="20"></label></div>
-<p id="sceneCapability" role="status"></p>
+<div class="editor-header"><h2 id="activeKind">Effect</h2>
+        <div class="effect-field">
+          <select class="number-input" id="animationMode" aria-labelledby="activeKind">
+            <!-- Base Layer Modes -->
+            <option value="static" selected>Solid Color</option>
+            <option value="statictri">Static Tri-Color</option>
+            <option value="perlinmove">Perlin Move</option>
+            <option value="stream">Stream</option>
+            <option value="palette">Palette</option>
+            <option value="plasma">Plasma</option>
+            <option value="pacifica">Pacifica</option>
+            <option value="sunrise">Sunrise</option>
+            <option value="aurora">Aurora</option>
+
+            <!-- Modifier Layer Modes -->
+            <option value="percent">Percentage Display</option>
+            <option value="percenttri">Percentage Tri-Color</option>
+            <option value="shift">Color Shift</option>
+            <option value="washingmachine">Washing Machine</option>
+            <option value="blink">Blink</option>
+            <option value="blinktoggle">Blink Toggle</option>
+            <option value="blinkrandom">Blink Random</option>
+            <option value="heartbeat">Heartbeat</option>
+            <option value="twinkles">Twinkles</option>
+
+            <!-- Overlay Modes -->
+            <option value="swipe">Color Swipe</option>
+            <option value="swiperandom">Random Swipe</option>
+            <option value="colorloop">Color Loop</option>
+            <option value="breath">Breath</option>
+            <option value="sweep">Color Sweep</option>
+            <option value="sweepdual">Dual Color Sweep</option>
+            <option value="theater">Theater</option>
+            <option value="fireworks">Fireworks</option>
+            <option value="juggle">Juggle</option>
+            <option value="bouncingballs">Bouncing Balls</option>
+            <option value="meteor">Meteor</option>
+            <option value="tetrix">Tetrix</option>
+            <option value="candle">Candle</option>
+          </select>
+        </div>
+<label for="sceneBrightness">Brightness (%) <input id="sceneBrightness" type="number" min="0" max="100" value="20"></label></div>
 <section class="strip-preview" aria-labelledby="previewTitle">
   <div class="strip-screen">
     <div class="strip-header">
@@ -38,7 +79,7 @@
       <button type="button" id="stripCount" title="Edit LED count" aria-haspopup="dialog" aria-controls="settingsDialog"></button>
       <button type="button" id="pauseStrip" aria-controls="stripCanvas">Pause preview</button>
     </div>
-    <canvas id="stripCanvas" height="98" role="img" aria-label="Simulated LED strip. Read from left to right, top to bottom."></canvas>
+    <canvas id="stripCanvas" height="68" role="img" aria-label="Simulated LED strip. Read from left to right, top to bottom."></canvas>
     <p id="previewState" role="status">Loading the effect renderer…</p>
     <div class="mic-dock">
       <button type="button" id="phoneMic" aria-pressed="false" aria-describedby="micStatus">
@@ -63,6 +104,9 @@
   </div>
   <details id="soundPanel">
     <summary>Music response <span id="soundBadge">Off</span></summary>
+    <div id="mixStart" class="music-editor">
+      <button type="button" id="soundSimple" hidden>Single control</button>
+    </div>
     <div class="sound-meter"><meter id="levelMeter" min="0" max="1" value="0" aria-label="Music level"></meter>
       <label><input type="checkbox" disabled id="sendMusic"> Send to strip</label>
     </div>
@@ -85,7 +129,6 @@
         </select>
       </label>
       <label id="soundTargetLabel">Control<select id="soundTarget"><option value="">Strip brightness</option></select></label>
-      <button type="button" id="soundSimple" hidden>Single control</button>
       <label>Depth <output id="responseDepth">75%</output>
         <input id="soundDepth" type="range" min="0" max="100" value="75">
       </label>
@@ -97,6 +140,7 @@
   </details>
 </section>
 <section id="sceneEditor" hidden aria-label="Layer stack">
+<p id="sceneCapability" role="status"></p>
 <div class="section-heading"><h3>Layers</h3><span id="nodeLimit"></span><button class="help" aria-label="About layers and modifiers" aria-expanded="false" aria-controls="layerHelp">?</button><span id="layerHelp" class="help-text" role="tooltip" hidden>Layers composite in order. Indented modifiers run on their named parent in modifier order. Removing a parent also removes its modifiers. Gain scales a node; scene brightness scales the final composition.</span></div>
 <div id="sceneLayers"></div>
 <div class="layer-toolbar"><button id="newLayer">New layer</button><span id="layerEditState" role="status"></span></div>
@@ -104,65 +148,22 @@
 <label>Effect<select id="newLayerMode"></select></label><label>Attach to<select id="newLayerTarget"></select></label><button id="addLayer" hidden>Add layer</button></div>
 <p id="sceneImportStatus" role="status"></p>
 </section>
-      <div class="card" id="singleEffectCard">
+      <div id="singleEffectCard">
         <div class="section-heading"><h3 id="inspectorTitle">Effect inspector</h3><button id="inspectorHelpButton" class="help" aria-label="About this effect" aria-expanded="false" aria-controls="inspectorHelp" hidden>?</button><span id="inspectorHelp" class="help-text" role="tooltip" hidden></span></div><p id="inspectorContext" class="control-note"></p><div id="nodeControls" class="settings-grid" hidden></div>
-        <div class="control-group" style="margin-top: 12px;">
-          <label for="animationMode">Animation Mode</label>
-          <select class="number-input" id="animationMode">
-            <!-- Base Layer Modes -->
-            <option value="static" selected>Solid Color</option>
-            <option value="statictri">Static Tri-Color</option>
-            <option value="perlinmove">Perlin Move</option>
-            <option value="stream">Stream</option>
-            <option value="palette">Palette</option>
-            <option value="plasma">Plasma</option>
-            <option value="pacifica">Pacifica</option>
-            <option value="sunrise">Sunrise</option>
-            <option value="aurora">Aurora</option>
-            
-            <!-- Modifier Layer Modes -->
-            <option value="percent">Percentage Display</option>
-            <option value="percenttri">Percentage Tri-Color</option>
-            <option value="shift">Color Shift</option>
-            <option value="washingmachine">Washing Machine</option>
-            <option value="blink">Blink</option>
-            <option value="blinktoggle">Blink Toggle</option>
-            <option value="blinkrandom">Blink Random</option>
-            <option value="heartbeat">Heartbeat</option>
-            <option value="twinkles">Twinkles</option>
-            
-            <!-- Overlay Modes -->
-            <option value="swipe">Color Swipe</option>
-            <option value="swiperandom">Random Swipe</option>
-            <option value="colorloop">Color Loop</option>
-            <option value="breath">Breath</option>
-            <option value="sweep">Color Sweep</option>
-            <option value="sweepdual">Dual Color Sweep</option>
-            <option value="theater">Theater</option>
-            <option value="fireworks">Fireworks</option>
-            <option value="juggle">Juggle</option>
-            <option value="bouncingballs">Bouncing Balls</option>
-            <option value="meteor">Meteor</option>
-            <option value="tetrix">Tetrix</option>
-            <option value="candle">Candle</option>
-          </select>
-        </div>
         <div class="colors-grid" style="margin-top: 12px;">
           <div class="control-group">
-            <label for="colorOne">Primary Color</label>
+            <label for="colorOne">Primary</label>
             <input type="color" class="color-input" id="colorOne" value="#ff0000" />
           </div>
           <div class="control-group">
-            <label for="colorTwo">Secondary Color</label>
+            <label for="colorTwo">Secondary</label>
             <input type="color" class="color-input" id="colorTwo" value="#00ff00" />
           </div>
           <div class="control-group">
-            <label for="colorThree">Accent Color</label>
+            <label for="colorThree">Accent</label>
             <input type="color" class="color-input" id="colorThree" value="#0000ff" />
           </div>
-        </div>
-        <div style="margin-top: 12px;">
-          <button id="randomColors" class="anim-btn random-btn" onclick="w.randomizeColors()">🎲 Random Colors</button>
+          <button id="randomColors" class="anim-btn" onclick="w.randomizeColors()">Shuffle colors</button>
         </div>
         <div class="settings-grid">
           <div class="control-group" hidden>
@@ -226,4 +227,4 @@
 <p class="control-note">Incomplete or out-of-range entries keep the last valid value. Disconnecting leaves the strip running and stops automatic reconnection.</p>
 <p class="control-note">0 mA requests black output. Brightness and the device current ceiling still apply. Black output still draws idle power.</p>
 </dialog><div id="lights"></div></div>
-<script type="module" src="./lights.js?v=9"></script><script type="module" src="./preview/strip.mjs?v=9"></script></body></html>
+<script type="module" src="./lights.js?v=10"></script><script type="module" src="./preview/strip.mjs?v=10"></script></body></html>

@@ -12,9 +12,9 @@ const puppeteer=require(process.env.PUPPETEER_PATH || 'puppeteer');
  const suite=fs.readFileSync('tests/host/browser-dom.cjs','utf8');
  const setup=suite.slice(suite.indexOf(' const writes=[];'),suite.indexOf(' localStorage.clear();'));
  let html=fs.readFileSync('bt.html','utf8').replace(/<script type="module" src="\.\/(?:preview\/strip\.mjs|lights\.js)(?:\?[^"]*)?"><\/script>/g,'');
- html=html.replace('<link rel="stylesheet" href="./bt.css">','<style>'+fs.readFileSync('bt.css','utf8')+'</style>');
+ // The base URL below resolves the controller stylesheets, including versioned URLs.
  html=html.replace('<head>','<head><base href="'+new URL('file://'+process.cwd()+'/').href+'">');
- html=html.replace('</body>','<script>window.__lightsDisableAutoBind=true;\n'+fs.readFileSync('lights.js','utf8')+'\n(async()=>{'+setup+`
+ html=html.replace('</body>','<script>window.__lightsDisableAutoBind=true;\n'+require('./controller-source.cjs')+'\n(async()=>{'+setup+`
  localStorage.clear();window.initLightsController();await window.bleConnecting;await window.ble();
  window.__writes=writes;
  window.settingsProfiles[0].name='Evening glow';

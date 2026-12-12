@@ -86,6 +86,16 @@ async function check(browser, mobile) {
   page.on('pageerror', error => errors.push(error.message));
   page.setDefaultTimeout(7000);
   await page.addInitScript(devices);
+  // The optional standalone download embeds these files instead.
+  const separateAssets = new URL(url).pathname.endsWith('/bt.html');
+  const offlinePreview = separateAssets && !mobile;
+  let editors = 0;
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.endsWith('/music/editor.mjs')) editors++;
+  });
+  if (offlinePreview) {
+    await page.route('**/preview/renderer.wasm', route => route.abort(), { times: 1 });
+  }
   await page.goto(url);
   const el = id => page.locator('#' + id);
   const tap = id => mobile ? el(id).tap() : el(id).click();
@@ -131,7 +141,36 @@ async function check(browser, mobile) {
   assert.equal(await page.evaluate(() => speakerConnections), 0, 'the mic never feeds the speaker');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.equal(await page.evaluate(() => window.myData.brightness), 20, 'preset stays dry');
+  assert.equal(editors, 0, 'the mic and live output do not need the mix editor');
+  if (offlinePreview) {
+    assert.equal(await el('pauseStrip').textContent(), 'Retry preview');
+    await tap('pauseStrip');
+    await page.waitForFunction(() => document.querySelector('#previewState').textContent.startsWith('Simulation'));
+    assert.ok(await el('sendMusic').isChecked(), 'preview retry leaves the mic live');
+  }
   if (!await el('soundPanel').evaluate(panel => panel.open)) await tap('soundPanel summary');
+  await page.waitForSelector('.music-example');
+  if (separateAssets) assert.equal(editors, 1);
+  if (!mobile) {
+    // A changing color route should go quiet on the wire only when the
+    // user blacks out the whole strip. The source and controls stay live.
+    await page.selectOption('.music-example', 'Three bands');
+    await el('sceneBrightness').fill('0');
+    await page.waitForFunction(() => writes.at(-1).brightness === 0 && !window.processing);
+    const dark = await page.evaluate(() => writes.length);
+    await page.waitForFunction(() => document.querySelector('#levelMeter').value > .8);
+    await page.waitForFunction(() => document.querySelector('#levelMeter').value < .2);
+    assert.equal(await page.evaluate(() => writes.length), dark, 'skip color deltas during blackout');
+    await tap('stripCount');
+    await el('ledCount').fill('12');
+    await tap('settingsClose');
+    await page.waitForFunction(() => writes.at(-1).ledCount === 12 && !window.processing);
+    assert.equal(await el('micStatus').textContent(), 'Live on 12 LEDs');
+    await el('sceneBrightness').fill('20');
+    await page.waitForFunction(() => writes.at(-1).colorOne != null && !('lightMode' in writes.at(-1)));
+    await tap('soundSimple');
+    await el('animationMode').selectOption('static');
+  }
   if (mobile) {
     await tap('sendMusic');
     await page.waitForFunction(() => writes.at(-1).brightness === 20 && !window.processing);
@@ -219,7 +258,7 @@ try {
   });
   await check(browser, true);
   await check(browser, false);
-  console.log('PASS Chromium fake microphone, mobile and desktop, both connection orders, 15 LEDs, automatic BLE writes, opt-out through reconnect, no feedback, stop, denial, late permission, file fallback and interruption.');
+  console.log('PASS fake mic, mobile and desktop, both connection orders, 15 LEDs, automatic BLE writes, reconnect, no feedback, rapid stop/disconnect, denial, late permission, file fallback and interruption.');
 } finally {
   await browser?.close();
   await rm(folder, { recursive: true, force: true });

@@ -1,10 +1,9 @@
 import {createRenderer} from './engine.mjs';
-import {audioInput} from './music.mjs?v=9';
+import {audioInput} from './music.mjs?v=10';
 import {adaptMix, compileMix, validateMix, solidLimit, musicBrightness} from '../music/mapping.mjs';
 import {keepAttacks, sameEffects} from '../music/continuity.mjs';
 import {createHitWindow} from '../music/analyzer.mjs';
 import {createSweepClock} from '../music/legacy.mjs';
-import {createMusicEditor} from '../music/editor.mjs';
 import {normalizePattern, sceneTuple} from '../music/codec.mjs';
 import {dryPattern} from '../music/blend.mjs';
 
@@ -13,16 +12,35 @@ const canvas = el('stripCanvas'), ctx = canvas.getContext('2d');
 const target = el('soundTarget'), depth = el('soundDepth'), send = el('sendMusic');
 const state = el('previewState');
 const sensitivity = el('soundSensitivity'), band = el('soundBand');
-let rendererBytes;
-const editor = createMusicEditor(el('soundMix'),
-  next => {
-    const moved = next.blend && next.blend.position !== mix?.blend?.position;
-    window.setMusicMix({enabled: true, mix: next});
-    if (moved) sendPosition();
-  },
-  (item, replacing) => window.addMusicPreset(item, replacing),
-  null, () => createRenderer(rendererBytes)
-);
+const panel = el('soundPanel'), pause = el('pauseStrip');
+let rendererBytes, editor, loadingEditor, base;
+
+// Authored routes run immediately. Only the tools for changing them need
+// the editor, example patterns and private cue display.
+async function openEditor() {
+  if (!panel.open || editor || loadingEditor) return;
+  loadingEditor = true;
+  const host = el('soundMix');
+  host.textContent = 'Loading mix controls…';
+  try {
+    const {createMusicEditor} = await import('../music/editor.mjs');
+    editor = createMusicEditor(host, next => {
+      const moved = next.blend && next.blend.position !== mix?.blend?.position;
+      window.setMusicMix({enabled: true, mix: next});
+      if (moved) sendPosition();
+    }, window.addMusicPreset, null, () => createRenderer(rendererBytes));
+    // Keep the starting points within thumb reach above the source settings.
+    const start = el('mixStart');
+    start.prepend(host.querySelector('.music-example'), host.querySelector('.music-enable'));
+    start.append(host.querySelector('.music-message'));
+    updateEditor();
+  } catch {
+    host.textContent = 'Mix controls unavailable. Reload to retry. Basic controls still work.';
+  } finally {
+    loadingEditor = false;
+  }
+}
+panel.addEventListener('toggle', openEditor);
 let pattern, evaluate, mixed, signals, mix;
 let dryScene, audioProfile, pendingPosition, restoring;
 let sweep = createSweepClock();
@@ -82,8 +100,6 @@ function draw(pixels) {
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#27334a';
   ctx.fill(glow);
-  const info = count + (count === 1 ? ' LED' : ' LEDs');
-  if (el('stripCount').textContent !== info) el('stripCount').textContent = info;
 }
 
 // Called immediately before a draft is saved. A structural edit must
@@ -119,7 +135,6 @@ function updateEditor() {
   sensitivity.value = mix ? mix.sensitivity : singleSensitivity;
   el('responseDepth').value = depth.value + '%';
   el('responseSensitivity').value = sensitivity.value + '%';
-  const profile = window.settingsProfiles.find(p => p.id === window.activeProfileId);
   const manual = {
     depth: Number(depth.value), sensitivity: Number(sensitivity.value),
     routes: [{band: band.value, shape: 'level', amount: 100, layer: Number(target.value), field: target.value ? 'gain' : 'brightness'}]
@@ -138,19 +153,33 @@ function updateEditor() {
   dryScene = stored?.blend ? sceneTuple(dry.scene) : null;
   const source = mix ? pattern : dry;
   evaluate = compileMix(source, mix || manual);
-  const sources = window.settingsProfiles.filter(p => p.id !== window.activeProfileId)
-    .map(p => ({name: p.name, pattern: p.data, mix: p.data.music?.enabled ? p.data.music.mix : null}));
-  editor.configure({pattern: source, name: profile?.name, mix, manual, locked: false,
-    resume: !music?.enabled && stored, sources});
+  if (editor) {
+    const profile = window.settingsProfiles.find(p => p.id === window.activeProfileId);
+    const sources = window.settingsProfiles.filter(p => p !== profile)
+      .map(p => ({name: p.name, pattern: p.data, mix: p.data.music?.enabled ? p.data.music.mix : null}));
+    editor.configure({pattern: source, name: profile?.name, mix, manual, locked: false,
+      resume: !music?.enabled && stored, sources});
+  }
   if (listening) evaluateAudio();
-  else editor.meter(null);
+  else editor?.meter(null);
 }
 
 function updateTargets() {
+  // Rebuild the dry board command on edits, never on the audio clock.
+  base = window.lightsPreviewPayload();
+  const count = base.ledCount + (base.ledCount === 1 ? ' LED' : ' LEDs');
+  if (el('stripCount').textContent !== count) el('stripCount').textContent = count;
+  if (!base.brightness) {
+    hits.reset();
+    lastSent = '';
+  }
   const layers = window.myData?.scene?.layers || [];
   const list = layers.map(l => [l.id, l.mode, l.role].join('-')).join(',');
   const profile = window.activeProfileId;
-  if (list === previousLayerList && profile === lastProfile) return updateEditor();
+  if (list === previousLayerList && profile === lastProfile) {
+    updateEditor();
+    return route();
+  }
   const selected = target.value;
   previousLayerList = list;
   target.replaceChildren(new Option('Strip brightness',''));
@@ -177,14 +206,16 @@ function route() {
     // An explicit preview-only choice survives edits and reconnection.
     send.checked = Boolean(ready && followMic);
     const status = el('micStatus');
-    const text = send.checked ? 'Live on ' + window.myData.ledCount + ' LEDs'
+    const text = send.checked ? 'Live on ' + el('stripCount').textContent
       : !followMic ? 'Preview only. Enable Send to strip in Music response.'
+      : el('bleDisconnect').disabled ? 'Preview only. Disconnecting…'
       : window.bleApplyStatus?.failed ? 'Preview only. Check the connection above.'
       : !navigator.bluetooth?.requestDevice ? 'Preview only. Try Chrome on Android for Bluetooth.'
       : !ready && window.charac ? 'Preview only. This firmware lacks live control.'
       : 'Preview only. Connect Bluetooth to go live.';
     if (status.textContent !== text) status.textContent = text;
   } else if (send.disabled) send.checked = false;
+  el('soundDestination').hidden = microphone;
   el('soundDestination').textContent = !ready
     ? 'Preview only. Connect a strip with live control firmware to send music.'
     : send.checked && listening ? (caps.live === 1 ? 'Sending music to the strip. The preset sets the maximum level.'
@@ -211,7 +242,7 @@ function evaluateAudio() {
     micBars[1].style.transform = 'scaleX(' + signals.mids.level + ')';
     micBars[2].style.transform = 'scaleX(' + signals.highs.level + ')';
   }
-  if (mix && el('soundPanel').open) editor.meter(mixed);
+  if (mix && panel.open) editor?.meter(mixed);
 }
 
 function applyLevel(payload, frame = mixed) {
@@ -256,7 +287,7 @@ const sample = audioInput((active, mic) => {
   hits.reset();
   clearTimeout(pendingPosition);
   sweep = createSweepClock();
-  editor.meter(null);
+  editor?.meter(null);
   lastValue = lastSent = '';
   el('levelMeter').value = 0;
   // Speech, claps and phone speakers have little bass. Follow the full
@@ -314,15 +345,18 @@ for (const event of ['bleConnected','bleDisconnected','bleWriteFailed','bleApply
     route();
   });
 }
-el('pauseStrip').addEventListener('click', () => {
+pause.addEventListener('click', () => {
+  if (!frame) return loadRenderer();
   paused = !paused;
-  el('pauseStrip').textContent = paused ? 'Resume preview' : 'Pause preview';
+  pause.textContent = paused ? 'Resume preview' : 'Pause preview';
   if (paused) state.textContent = 'Preview paused. Connected lights are unaffected.';
 });
 band.addEventListener('input', () => { bandChosen = true; });
 
 function transmit(now) {
-  if (!listening || !send.checked || send.disabled) return;
+  // Editing or restoring a preset still sends its full state. A deliberate
+  // blackout only silences the stream of music-driven changes.
+  if (!base.brightness || !send.checked || send.disabled) return;
   if (mix) hits.observe(signals, now);
   if (window.processing || window.bleConnecting || window.bleApplyStatus?.failed || now - sentAt < 100) return;
   const input = hits.read(signals, now);
@@ -345,22 +379,19 @@ function transmit(now) {
 
 function tick() {
   const now = performance.now();
-  if (!frame || (!listening && (paused || document.hidden))) return;
   try {
     if (listening) {
       signals = sample(now);
       evaluateAudio();
+      transmit(now);
     }
-    const base = window.lightsPreviewPayload();
+    if (!frame || paused || document.hidden) return;
     const payload = listening ? applyLevel(base) : idle(base);
     const ceiling = Math.min(window.bleCapabilities?.currentCeiling ?? 3000,3000);
-    const key = ceiling + JSON.stringify(payload);
-    transmit(now);
-    if (paused || document.hidden) return;
+    const key = ceiling + (listening ? JSON.stringify(payload) : '');
     let command;
     if (key !== lastValue || changed) {
       command = {...payload};
-      delete command.pixelPin;
       command.maxCurrent = Math.min(command.maxCurrent, ceiling);
       if (!lastValue || !changed || live) command.live = 1;
     }
@@ -368,8 +399,8 @@ function tick() {
     changed = false;
     lastValue = key;
     draw(pixels);
-    if (mix?.blend && el('soundPanel').open) {
-      editor.cue(now, signals, base.brightness, base.ledCount, Math.min(base.maxCurrent, ceiling), !listening);
+    if (mix?.blend && panel.open) {
+      editor?.cue(now, signals, base.brightness, base.ledCount, Math.min(base.maxCurrent, ceiling), !listening);
     }
     const reason = Math.min(base.maxCurrent,ceiling) <= 500+base.ledCount
       ? 'Black output · current budget is at or below the reserve.'
@@ -378,29 +409,37 @@ function tick() {
         ? 'Solid music range · current limiting starts around ' + Math.round(currentRange()) + '% brightness.'
       : base.lightMode === 'shift' ? 'Shift rotates the previous pattern. A solid color looks stationary.'
       : base.lightMode === 'sunrise' && base.speed ? 'Sunrise and sunset durations use real minutes.'
-      : 'Simulation · '+(base.scene ? base.scene[1].length+' layers' : labels.get(base.lightMode) || base.lightMode)+' · '+ceiling.toLocaleString()+' mA model ceiling';
+      : 'Simulation · '+ceiling.toLocaleString()+' mA ceiling';
     if (state.textContent !== reason) state.textContent = reason;
   } catch (error) {
     state.textContent = 'Preview unavailable. '+error.message;
   }
 }
 
-async function start() {
+async function loadRenderer() {
+  pause.disabled = true;
+  state.textContent = 'Loading the effect renderer…';
   try {
     const res = await fetch(new URL('./renderer.wasm', import.meta.url), {cache:'no-cache'});
     if (!res.ok) throw Error('Could not load the effect renderer.');
     rendererBytes = await res.arrayBuffer();
     frame = await createRenderer(rendererBytes);
-    updateTargets();
-    function pump() {
-      const start = performance.now();
-      tick();
-      const interval = listening ? 25 : (paused || document.hidden) ? 150 : frame.interval();
-      setTimeout(pump, Math.max(1, interval - (performance.now() - start)));
-    }
-    pump();
-  } catch (error) {
-    state.textContent = 'Preview unavailable. '+error.message;
+    pause.textContent = 'Pause preview';
+  } catch {
+    state.textContent = 'Preview unavailable. Strip controls still work.';
+    pause.textContent = 'Retry preview';
+  } finally {
+    pause.disabled = false;
   }
 }
-start();
+
+function pump() {
+  const start = performance.now();
+  tick();
+  const interval = listening ? 25 : (!frame || paused || document.hidden) ? 150 : frame.interval();
+  setTimeout(pump, Math.max(1, interval - (performance.now() - start)));
+}
+updateTargets();
+openEditor();
+loadRenderer();
+pump();

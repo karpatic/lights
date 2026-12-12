@@ -9,7 +9,7 @@ const ctx={TextEncoder,TextDecoder,console:{log(){},warn(){},error(){}},
  document:{getElementById:id=>elements.get(id)||null,querySelector:q=>labels.get(q)||null},
  localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},navigator:{},
  CustomEvent:class{constructor(type,options={}){this.type=type;this.detail=options.detail}}};
-vm.createContext(ctx);vm.runInContext(fs.readFileSync('lights.js','utf8'),ctx);
+vm.createContext(ctx);vm.runInContext(require('./controller-source.cjs'),ctx);
 const run=s=>vm.runInContext(s,ctx),win=ctx.window;
 const drain=async()=>{for(let i=0;i<50;i++)await Promise.resolve()};
 async function nextTimer(){await drain();assert(timers.size,'expected bounded timer');const [id,t]=[...timers].sort((a,b)=>a[1].ms-b[1].ms)[0];timers.delete(id);t.fn();await drain();}

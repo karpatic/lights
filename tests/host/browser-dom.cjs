@@ -24,7 +24,8 @@ const test=String.raw`
  assert(await window.ble(),'connect');
  assert(document.getElementById('btDash').style.display==='grid','connected dashboard');
  assert(writes.at(-1).maxCurrent===0,'saved zero survives initial capability connection');
- assert(document.getElementById('bleApplyStatus').textContent.includes('set Current Budget to 3000'),'zero recovery instruction');
+ assert(document.getElementById('bleApplyStatus').textContent.includes('Current Budget is 0 mA'),'zero recovery instruction');
+ assert(document.getElementById('bleApplyStatus').textContent.includes(window.myData.ledCount+'-LED'),'zero recovery shows the actual count');
  const budget=document.getElementById('maxCurrent');
  budget.value='3000';budget.dispatchEvent(new Event('input'));await window.bleWriteTask;
  assert(writes.at(-1).maxCurrent===3000 && writes.at(-1).ledCount===300,'usable UI payload');
@@ -40,6 +41,9 @@ const test=String.raw`
 
  const selector=document.getElementById('animationMode');
  const modes=[...selector.options].map(option=>option.value);
+ const master=document.getElementById('sceneBrightness');
+ const setMaster=async value=>{master.value=value;master.dispatchEvent(new Event('input'));await window.bleWriteTask;};
+ await setMaster(17);
  for(const mode of modes) {
   selector.value=mode;selector.dispatchEvent(new Event('change'));
   await window.bleWriteTask;
@@ -49,7 +53,12 @@ const test=String.raw`
    assert((group.style.display!=='none')===fields.includes(field),mode+' field '+field);
   }
   assert(writes.at(-1).lightMode===mode,'mode payload '+mode);
+  assert(writes.at(-1).brightness===17 && master.value==='17','master brightness changed for '+mode);
  }
+ await setMaster(0);
+ selector.value='plasma';selector.dispatchEvent(new Event('change'));await window.bleWriteTask;
+ assert(writes.at(-1).brightness===0 && window.myData.brightness===0,'effect changes preserve blackout');
+ await setMaster(20);
  selector.value='percent';selector.dispatchEvent(new Event('change'));await window.bleWriteTask;
  assert(document.querySelector('label[for="intensity"]').textContent==='Percentage filled','percentage label');
  const intensity=document.getElementById('intensity');intensity.value='37';intensity.dispatchEvent(new Event('input'));await window.bleWriteTask;
@@ -202,7 +211,7 @@ const test=String.raw`
 `;
 let html=fs.readFileSync('bt.html','utf8').replace(/<script type="module" src="\.\/(?:preview\/strip\.mjs|lights\.js)(?:\?[^"]*)?"><\/script>/g,'');
 html=html.replace('<head>','<head><base href="'+new URL('file://'+process.cwd()+'/').href+'">');
-html=html.replace('</body>','<script>window.__lightsDisableAutoBind=true;\n'+fs.readFileSync('lights.js','utf8')+'\n'+test+'</script></body>');
+html=html.replace('</body>','<script>window.__lightsDisableAutoBind=true;\n'+require('./controller-source.cjs')+'\n'+test+'</script></body>');
 const file=path.join(output,'browser-dom.html');fs.writeFileSync(file,html);
 const run=cp.spawnSync(binary,['--headless','--no-sandbox','--disable-gpu','--no-proxy-server','--user-data-dir='+path.join(output,'browser-profile'),'--virtual-time-budget=10000','--dump-dom','file://'+file],{encoding:'utf8',timeout:30000,maxBuffer:1024*1024});
 fs.writeFileSync(path.join(output,'browser-dom.log'),run.stdout||'');

@@ -1,5 +1,5 @@
 // Author: Codex app agent — 2026-09-22. Actual client; independent-review negotiation triggers.
-const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const vm=require('vm'),assert=require('assert');
 async function check(kind) {
  const writes=[],events=[],subscriptions=[];let notify,readCount=0;
  const separate=['separate','new-read-failure','status-failure','new-read-timeout','new-error'].includes(kind);
@@ -39,7 +39,7 @@ async function check(kind) {
    if(separate && kind!=='status-failure' && uuid==='beb5483e-36e1-4688-b7f5-ea07361b2625')return status;
    throw Object.assign(Error('absent'),{name:'NotFoundError'});
  }})}};command.service={device};ctx.device=device;
- vm.createContext(ctx);vm.runInContext(fs.readFileSync('lights.js','utf8'),ctx);
+ vm.createContext(ctx);vm.runInContext(require('./controller-source.cjs'),ctx);
  vm.runInContext('window.myData={...DEFAULT_VALUES}',ctx);
  let failed=false;try{await vm.runInContext('connectToDevice(device)',ctx)}catch(_){failed=true}
  if(succeeds) {

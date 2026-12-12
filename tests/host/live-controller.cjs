@@ -37,7 +37,7 @@ const context = vm.createContext({
   CustomEvent:class { constructor(type,{detail}={}) { this.type=type;this.detail=detail; } }
 });
 const run = source => vm.runInContext(source,context);
-run(fs.readFileSync('lights.js','utf8'));
+run(require('./controller-source.cjs'));
 const bytes = text => new TextEncoder().encode(text);
 const notify = message => win.bleRead({target:{value:bytes(message)}});
 const caps = {protocol:2,statusUuid:run('STATUS_UUID'),pixelPin:18,currentCeiling:3000,

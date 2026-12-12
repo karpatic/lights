@@ -2,7 +2,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const storage=new Map(),writes=[];
 const ctx={TextEncoder,TextDecoder,console,setTimeout,clearTimeout,window:{__lightsDisableAutoBind:true,dispatchEvent(){}},document:{getElementById:()=>null},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},navigator:{},CustomEvent:class{}};
-vm.createContext(ctx);vm.runInContext(fs.readFileSync('lights.js','utf8'),ctx);
+vm.createContext(ctx);vm.runInContext(require('./controller-source.cjs'),ctx);
 const run=s=>vm.runInContext(s,ctx),w=ctx.window;
 w.bleProtocol=2;w.bleCapabilities={scene:[2,6,512],registry:1,currentCeiling:3000};
 w.charac={service:{device:{gatt:{connected:true}}},writeValueWithResponse:async bytes=>{const text=new TextDecoder().decode(bytes);writes.push(text);w.bleRead({target:{value:new TextEncoder().encode('A:'+JSON.parse(text).id)}});}};
