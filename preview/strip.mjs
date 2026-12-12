@@ -35,12 +35,13 @@ async function openEditor() {
     start.append(host.querySelector('.music-message'));
     updateEditor();
   } catch {
-    host.textContent = 'Mix controls unavailable. Reload to retry. Basic controls still work.';
+    host.textContent = 'Mix controls unavailable. Reopen Music response to retry. Basic controls still work.';
   } finally {
     loadingEditor = false;
   }
 }
 panel.addEventListener('toggle', openEditor);
+window.addEventListener('online', openEditor);
 let pattern, evaluate, mixed, signals, mix;
 let dryScene, audioProfile, pendingPosition, restoring;
 let sweep = createSweepClock();
@@ -57,6 +58,12 @@ const gamma = Array.from({length:256}, (_,v) => Math.round(255*Math.pow(v/255,1/
 // Avoid repainting unchanged rows between animation steps and on static presets.
 const lastPixels = new Uint32Array(1000);
 let previousCount = 0;
+function dot(x, y, radius, alpha) {
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.arc(x,y,radius,0,2*Math.PI);
+  ctx.fill();
+}
 function draw(pixels) {
   const width = canvas.clientWidth;
   if (!width) return;
@@ -80,22 +87,23 @@ function draw(pixels) {
   const radius = Math.max(0.8, Math.min(dx,dy)*0.38);
   const left = (width-cols*dx)/2;
   const glow = new Path2D();
+  let paint;
   for (let i=0;i<count;i++) {
     const color = pixels[i], y = (Math.floor(i/cols)+0.5)*dy;
     const x = left + (i%cols+0.5)*dx;
-    const r = gamma[(color>>16)&255], g = gamma[(color>>8)&255], b = gamma[color&255];
     if (!color) {
       glow.moveTo(x+radius,y);
       glow.arc(x,y,radius,0,2*Math.PI);
       continue;
     }
-    ctx.fillStyle = 'rgb('+r+','+g+','+b+')';
-    for (const [scale,alpha] of [[2.7,0.075],[1.6,0.16],[1,1]]) {
-      ctx.globalAlpha = alpha;
-      ctx.beginPath();
-      ctx.arc(x,y,scale*radius,0,2*Math.PI);
-      ctx.fill();
+    if (paint !== color) {
+      paint = color;
+      const r = gamma[(color>>16)&255], g = gamma[(color>>8)&255], b = gamma[color&255];
+      ctx.fillStyle = 'rgb('+r+','+g+','+b+')';
     }
+    dot(x,y,2.7*radius,.075);
+    dot(x,y,1.6*radius,.16);
+    dot(x,y,radius,1);
   }
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#27334a';

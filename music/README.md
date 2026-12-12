@@ -82,7 +82,7 @@ const json = encodeMixFile('Shorten the trail', pattern, mix);
 
 ### Smaller layer updates
 
-Both apps work with existing scene firmware. An ESP32 advertising `edits: 1`, `live: 1`, registry 1 and scene schema 2 can also receive just the changed layers. The first scene on each connection always carries the complete pattern and hardware settings. This changes the size of each message without increasing the update rate.
+Both apps work with existing scene firmware. An ESP32 advertising `edits: 1`, `live: 1`, registry 1 and scene schema 2 can also receive just the changed layers. Check **Settings** in Lights or **Audio FX** on a connected WebDeckDJ scene for **Compact layer updates** or **Full scene updates**. The first scene on each connection always carries the complete pattern and hardware settings. This changes the size of each message without increasing the update rate.
 
 Create one `createSceneEdits()` writer per compatible connection. Pass the full command to `writer.encode(command)` for live updates, then call `writer.applied(command, wire)` **only after the matching receipt**. For a full setup or restore, pass the same command twice to `applied`. On a missed receipt, send the full scene with a fresh ID before resuming edits. Discard the writer on disconnect.
 
@@ -125,3 +125,15 @@ Lights owns the source. Run `npm run generate:effects` after editing `effects.js
 With both apps served locally, `node tests/host/music-roundtrip.mjs` tests real downloads, reload and import through both UIs. Set `LIGHTS_TEST_URL`, `TEST_URL`, `CHROME_BIN` and `PLAYWRIGHT_MODULE` as needed. The separate `tests/host/music-browser.cjs` test accepts `LIGHTS_LEGACY=1` to exercise the instant-transition fallback.
 
 See [the integration study](study.md) for timing, tradeoffs and physical test boundaries.
+
+### Build the optional single-file controller
+
+The [hosted controller](https://karpatic.github.io/lights/bt.html) needs no build step. To reproduce the [standalone download](https://github.com/karpatic/lights/releases/tag/audio-mixes-2026-12) from the Lights checkout, run these commands from the repository root.
+
+```sh
+npm install --prefix .test-output --no-save --no-package-lock esbuild@0.25.1
+npm run build
+node scripts/build-standalone.cjs
+```
+
+Serve `.test-output/lights-mic.html` over HTTPS or localhost for microphone and Bluetooth access. It includes the renderer, mix editor and test beat. The phone never needs to download a practice pack.

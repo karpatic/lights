@@ -660,16 +660,17 @@ function renderConnectionDetails(connected = isConnected()) {
   if (disconnect) disconnect.hidden = !connected;
   if (retry) retry.hidden = !connected || !window.bleApplyStatus?.failed;
   if (pin) pin.value = String(caps ? caps.pixelPin : window.myData?.pixelPin ?? DEFAULT_VALUES.pixelPin);
+  const updates = sceneFirmwareSupported() ? (sceneEdits ? 'Compact layer updates' : 'Full scene updates') : '';
   if (details) {
     details.textContent = device
       ? (device.name || ESP_NAME) + ' · Device ID ' + device.id + (caps
-        ? ' · Fixed GPIO ' + caps.pixelPin + ' · Current ceiling ' + caps.currentCeiling + ' mA · Up to ' + (caps.maxPixels || 1000) + ' LEDs.'
+        ? ' · Fixed GPIO ' + caps.pixelPin + ' · Current ceiling ' + caps.currentCeiling + ' mA · Up to ' + (caps.maxPixels || 1000) + ' LEDs' + (updates ? ' · ' + updates : '') + '.'
         : ' · Legacy firmware. Device limits are unconfirmed.')
       : 'Device details appear after connection. Firmware sets the data pin.';
   }
   if (capability) {
     capability.textContent = connected
-      ? (sceneFirmwareSupported() ? 'Connected · scene schema 2 · maximum six nodes' : 'Connected firmware cannot run these scenes. Single effects remain available.')
+      ? (updates ? 'Connected · ' + updates + ' · Up to 6 layers' : 'Connected firmware cannot run these scenes. Single effects remain available.')
       : 'Offline editing · connect to apply. Layered scenes require schema 2 firmware.';
   }
 }

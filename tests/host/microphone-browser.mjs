@@ -149,9 +149,15 @@ async function check(browser, mobile) {
     await page.waitForFunction(() => document.querySelector('#previewState').textContent.startsWith('Simulation'));
     assert.ok(await el('sendMusic').isChecked(), 'preview retry leaves the mic live');
   }
+  if (offlinePreview) await page.context().setOffline(true);
   if (!await el('soundPanel').evaluate(panel => panel.open)) await tap('soundPanel summary');
+  if (offlinePreview) {
+    await page.waitForFunction(() => document.querySelector('#soundMix').textContent.includes('unavailable'));
+    await page.context().setOffline(false);
+  }
   await page.waitForSelector('.music-example');
-  if (separateAssets) assert.equal(editors, 1);
+  if (separateAssets) assert.equal(editors, offlinePreview ? 2 : 1);
+  assert.ok(await el('sendMusic').isChecked(), 'opening or recovering the editor keeps the strip live');
   if (!mobile) {
     // A changing color route should go quiet on the wire only when the
     // user blacks out the whole strip. The source and controls stay live.
@@ -273,6 +279,8 @@ async function check(browser, mobile) {
   const [initial, ...updates] = await page.evaluate(() => writes);
   const restored = updates.pop();
   assert.equal(initial.scene[1].length, 3);
+  const mode = mobile ? 'Compact layer updates' : 'Full scene updates';
+  assert.ok((await el('deviceDetails').textContent()).includes(mode));
   assert.deepEqual(restored, {...initial, id: restored.id, live: 1});
   if (mobile) {
     assert.ok(updates.every(w => w.live === 1 && !w.scene && w.edits?.[0] === initial.id &&
