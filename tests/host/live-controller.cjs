@@ -190,6 +190,30 @@ function strip(id) {
   assert.match(controls.bleApplyStatus.textContent,/Disconnected/);
   assert.equal(controls.bleRetry.hidden,true);
   assert.equal(controls.bleDisconnect.hidden,true);
+
+  // A handoff to the DJ must stay disconnected even if the final restore
+  // is rejected or the radio drops while the controller awaits its receipt.
+  win.lightsStopOutput=()=>win.bleWrite({live:true});
+  for (const failure of ['busy','drop','storage blocked']) {
+    reply='ack';
+    assert(await win.ble());
+    if (failure==='storage blocked') {
+      Object.defineProperty(context,'localStorage',{get(){throw Error('storage blocked');}});
+    }
+    reply=failure==='busy' ? 'busy' : 'hold';
+    const closing=controls.bleDisconnect.click();
+    assert(controls.bleDisconnect.disabled);
+    if (reply==='hold') {
+      first.gatt.connected=false;
+      run('handleDisconnect({target:window.bleDevice})');
+    }
+    await closing;
+    assert.equal(win.bleDevice,null);
+    assert.equal(run('reconnectTimer'),null);
+    assert.equal(await win.bleAutoReconnect(),false);
+    assert.match(controls.bleApplyStatus.textContent,/unconfirmed/);
+    assert(win.bleApplyStatus.failed);
+  }
   assert(writes.every(p=>p.device===first.id));
   console.log('PASS live edits, valid limits, capabilities, retry, queue recovery, exact-device reconnect, preset drafts, seeds and disconnect');
 })().catch(error=>{console.error(error);process.exitCode=1;});

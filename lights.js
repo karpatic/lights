@@ -914,20 +914,24 @@ function releaseDevice(device) {
   if (device.gatt.connected) device.gatt.disconnect?.();
 }
 
-window.bleDisconnect = () => {
+window.bleDisconnect = (restored = true) => {
   clearTimeout(reconnectTimer);
   reconnectTimer = null;
   const device = window.bleDevice;
   window.bleDevice = null;
   clearConnection();
   releaseDevice(device);
-  localStorage.removeItem(LAST_DEVICE_ID_KEY);
-  setApplyStatus('Disconnected. Connect Bluetooth to resume.');
+  try { localStorage.removeItem(LAST_DEVICE_ID_KEY); } catch { /* Storage may be blocked. */ }
+  setApplyStatus(restored ? 'Disconnected. Connect Bluetooth to resume.'
+    : 'Disconnected. Preset restore unconfirmed. The strip may keep its last values.', !restored);
   window.dispatchEvent(new CustomEvent('bleDisconnected'));
 };
 
 function handleDisconnect(event) {
   if (event?.target && event.target !== window.bleDevice) return;
+  // A radio loss while awaiting a manual disconnect's final write must
+  // never reclaim a strip the user is handing to another controller.
+  if (document.getElementById('bleDisconnect')?.disabled) return window.bleDisconnect(false);
   clearConnection();
   const retry = window.bleDevice?.id === loadRememberedDeviceId();
   setApplyStatus(retry ? 'Disconnected. Retrying up to three times.' : 'Disconnected. Connect Bluetooth to retry.', true);
@@ -949,11 +953,11 @@ function rememberDevice(device) {
     return;
   }
 
-  localStorage.setItem(LAST_DEVICE_ID_KEY, device.id);
+  try { localStorage.setItem(LAST_DEVICE_ID_KEY, device.id); } catch { /* Manual connection still works. */ }
 }
 
 function loadRememberedDeviceId() {
-  return localStorage.getItem(LAST_DEVICE_ID_KEY);
+  try { return localStorage.getItem(LAST_DEVICE_ID_KEY); } catch { return null; }
 }
 
 async function connectToDevice(device) {
@@ -1528,8 +1532,8 @@ function bindControllerShell() {
     const epoch = connectionEpoch;
     try {
       const restore = window.lightsStopOutput?.();
-      if (restore) await restore;
-      if (epoch === connectionEpoch) window.bleDisconnect();
+      const restored = !restore || await restore;
+      if (epoch === connectionEpoch) window.bleDisconnect(restored);
     } finally {
       disconnect.disabled = false;
     }
