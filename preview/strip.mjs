@@ -164,12 +164,21 @@ function updateEditor() {
   else editor?.meter(null);
 }
 
+// Mirror the firmware's output gate. A quiet passage can still drive a
+// pattern, but a zero master or exhausted budget cannot light any pixels.
+function outputOff() {
+  const ceiling = window.bleCapabilities?.currentCeiling ?? 3000;
+  if (!ceiling) return 'Output off. Firmware ceiling is 0 mA.';
+  if (Math.min(ceiling, base.maxCurrent) <= 500 + base.ledCount) return 'Output off. Check Current Budget in Settings.';
+  return base.brightness ? '' : 'Output off. Brightness is zero.';
+}
+
 function updateTargets() {
   // Rebuild the dry board command on edits, never on the audio clock.
   base = window.lightsPreviewPayload();
   const count = base.ledCount + (base.ledCount === 1 ? ' LED' : ' LEDs');
   if (el('stripCount').textContent !== count) el('stripCount').textContent = count;
-  if (!base.brightness) {
+  if (outputOff()) {
     hits.reset();
     lastSent = '';
   }
@@ -206,7 +215,7 @@ function route() {
     // An explicit preview-only choice survives edits and reconnection.
     send.checked = Boolean(ready && followMic);
     const status = el('micStatus');
-    const text = send.checked ? 'Live on ' + el('stripCount').textContent
+    const text = send.checked ? outputOff() || 'Live on ' + el('stripCount').textContent
       : !followMic ? 'Preview only. Enable Send to strip in Music response.'
       : el('bleDisconnect').disabled ? 'Preview only. Disconnecting…'
       : window.bleApplyStatus?.failed ? 'Preview only. Check the connection above.'
@@ -218,7 +227,7 @@ function route() {
   el('soundDestination').hidden = microphone;
   el('soundDestination').textContent = !ready
     ? 'Preview only. Connect a strip with live control firmware to send music.'
-    : send.checked && listening ? (caps.live === 1 ? 'Sending music to the strip. The preset sets the maximum level.'
+    : send.checked && listening ? outputOff() || (caps.live === 1 ? 'Sending music to the strip. The preset sets the maximum level.'
       : 'Sending music with instant transitions for this firmware.')
     : 'Preview only. The strip uses its regular preset.';
 }
@@ -255,7 +264,7 @@ function applyLevel(payload, frame = mixed) {
   return output;
 }
 const idle = payload => dryScene && payload.scene ? {...payload, scene: dryScene} : payload;
-window.lightsModulate = (payload, music) => listening && send.checked && !send.disabled
+window.lightsModulate = (payload, music) => listening && send.checked && !send.disabled && !outputOff()
   ? applyLevel(payload, music || mixed) : idle(payload);
 
 // Moving the fader is a normal live pattern edit even when music is off.
@@ -356,7 +365,7 @@ band.addEventListener('input', () => { bandChosen = true; });
 function transmit(now) {
   // Editing or restoring a preset still sends its full state. A deliberate
   // blackout only silences the stream of music-driven changes.
-  if (!base.brightness || !send.checked || send.disabled) return;
+  if (!send.checked || send.disabled || outputOff()) return;
   if (mix) hits.observe(signals, now);
   if (window.processing || window.bleConnecting || window.bleApplyStatus?.failed || now - sentAt < 100) return;
   const input = hits.read(signals, now);
@@ -402,14 +411,11 @@ function tick() {
     if (mix?.blend && panel.open) {
       editor?.cue(now, signals, base.brightness, base.ledCount, Math.min(base.maxCurrent, ceiling), !listening);
     }
-    const reason = Math.min(base.maxCurrent,ceiling) <= 500+base.ledCount
-      ? 'Black output · current budget is at or below the reserve.'
-      : !base.brightness ? 'Black output · brightness is zero.'
-      : listening && currentRange() < base.brightness
+    const reason = outputOff() || (listening && currentRange() < base.brightness
         ? 'Solid music range · current limiting starts around ' + Math.round(currentRange()) + '% brightness.'
       : base.lightMode === 'shift' ? 'Shift rotates the previous pattern. A solid color looks stationary.'
       : base.lightMode === 'sunrise' && base.speed ? 'Sunrise and sunset durations use real minutes.'
-      : 'Simulation · '+ceiling.toLocaleString()+' mA ceiling';
+      : 'Simulation · '+ceiling.toLocaleString()+' mA ceiling');
     if (state.textContent !== reason) state.textContent = reason;
   } catch (error) {
     state.textContent = 'Preview unavailable. '+error.message;

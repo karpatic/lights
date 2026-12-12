@@ -158,6 +158,7 @@ async function check(browser, mobile) {
     await el('sceneBrightness').fill('0');
     await page.waitForFunction(() => writes.at(-1).brightness === 0 && !window.processing);
     const dark = await page.evaluate(() => writes.length);
+    assert.match(await el('micStatus').textContent(), /Brightness is zero/);
     await page.waitForFunction(() => document.querySelector('#levelMeter').value > .8);
     await page.waitForFunction(() => document.querySelector('#levelMeter').value < .2);
     assert.equal(await page.evaluate(() => writes.length), dark, 'skip color deltas during blackout');
@@ -165,9 +166,23 @@ async function check(browser, mobile) {
     await el('ledCount').fill('12');
     await tap('settingsClose');
     await page.waitForFunction(() => writes.at(-1).ledCount === 12 && !window.processing);
-    assert.equal(await el('micStatus').textContent(), 'Live on 12 LEDs');
+    assert.match(await el('micStatus').textContent(), /Brightness is zero/);
     await el('sceneBrightness').fill('20');
+    assert.equal(await el('micStatus').textContent(), 'Live on 12 LEDs');
     await page.waitForFunction(() => writes.at(-1).colorOne != null && !('lightMode' in writes.at(-1)));
+    await tap('settingsOpen');
+    await el('maxCurrent').fill('0');
+    await tap('settingsClose');
+    await page.waitForFunction(() => writes.at(-1).maxCurrent === 0 && !window.processing);
+    const off = await page.evaluate(() => writes.length);
+    assert.match(await el('micStatus').textContent(), /Current Budget/);
+    await page.waitForFunction(() => document.querySelector('#levelMeter').value > .8);
+    await page.waitForFunction(() => document.querySelector('#levelMeter').value < .2);
+    assert.equal(await page.evaluate(() => writes.length), off);
+    await tap('settingsOpen');
+    await el('maxCurrent').fill('3000');
+    await tap('settingsClose');
+    await page.waitForFunction(() => writes.length > 1 && writes.at(-1).colorOne != null && !('lightMode' in writes.at(-1)));
     await tap('soundSimple');
     await el('animationMode').selectOption('static');
   }
