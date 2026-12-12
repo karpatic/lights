@@ -272,8 +272,15 @@ function applyLevel(payload, frame = mixed) {
   return output;
 }
 const idle = payload => dryScene && payload.scene ? {...payload, scene: dryScene} : payload;
-window.lightsModulate = (payload, music) => listening && send.checked && !send.disabled && !outputOff()
-  ? applyLevel(payload, music || mixed) : idle(payload);
+window.lightsModulate = (payload, music) => {
+  // A full write can move the strip away from the last sampled value.
+  if (!music) {
+    lastSent = '';
+    sentAt = performance.now();
+  }
+  return listening && send.checked && !send.disabled && !outputOff()
+    ? applyLevel(payload, music || mixed) : idle(payload);
+};
 
 // Moving the fader is a normal live pattern edit even when music is off.
 // If music is already in flight, its next frame carries the position.

@@ -89,11 +89,19 @@ In a separate timing test, 960 samples of the original Window Seat recording dro
 
 A busy response explicitly rejects the write. In the Plasma regression, retrying from scratch gave 10% brightness after a rejected 20% hit. Restoring only unexpired attacks recovered that 20% peak while applying the newest bass-driven speed. A reset clears it, and retries never reset a hit's timestamp.
 
-An ordinary music update carries a few controls. In the standalone-mode sweep, the largest changing-parameter message observed was 84 bytes. A six-node scene includes six 45-character nodes and the required hardware envelope. Representative full commands were about 410 bytes, below the current 512-byte BLE value limit. At 10 Hz that approaches 4.1 kB/s before transport overhead. Ten updates per second is a cap, not a throughput guarantee.
+Lights can recover from one busy reply, a missing receipt or an outdated scene reference during a music update. Once the Bluetooth write finishes, it sends current values in a complete command with a fresh ID. A queued preset change or Stop takes priority. A second failure appears in the controller. If the transport itself times out, Lights closes the connection so a queued restore cannot overlap the stalled write.
+
+### How much data moves?
+
+A 12-minute two-deck recording produced 5,683 commands. Replaying exactly those changes with [compact layer updates](README.md#smaller-layer-updates) reduced the JSON payload from 1,115,046 to 451,478 bytes. All 85,245 simulated pixel colors matched. The 95th percentile fell from 312 to 125 bytes per message. A full scene still took up to 408 bytes. The busiest second contained 31 single-effect updates. Layered updates peaked at 10 per second. Bluetooth framing, confirmations and radio forwarding are outside these figures.
 
 A virtual-clock WebDeckDJ stress test used 90 simulated minutes, 216,000 input samples and 102,436 write attempts with jitter, busy replies and missing receipts. At most one write was pending. Full scenes stayed at least 100 ms apart during performance. A deliberate disconnect can send the unmodulated restoration immediately. Late confirmations cannot restore a queued replacement. The latest fader position is sampled again after pairing and after a user approves replacing an unknown scene.
 
-There is no radio mesh enabled here. A future bridge could broadcast one self-contained shared scene with local wiring and power settings excluded. Packing the existing node digits into bytes takes 23 bytes per node, or 138 bytes for six before a header. A smaller signal-only message would require every peer to hold the same mix and evaluate it identically. A dropped update should heal on the next absolute state. Sending a separate stream of pixels per wearer would go against that constraint.
+### One message for every receiver
+
+The current implementation controls one ESP32 over Bluetooth. A future broadcast could share the effect and music controls while each receiver keeps its own wiring, strip length and power limits. The full six-layer definition would need its own delivery plan. Its six 45-digit strings take 138 bytes if packed into 23 bytes per layer, before a header.
+
+In an offline experiment I dropped every possible run of three edits followed by another edit in the same scene. With the current changed-layer messages, 2,994 of 3,537 cases matched the intended layer settings on the next delivery. Repeating the latest values of controls touched in the previous three updates recovered all 3,537 cases for 2.5% more JSON over the session. The test assumed successful scene setup. It measured settings, leaving animation timing, missed definitions and actual radio performance open. The acknowledged Bluetooth path skips this repetition.
 
 ## Comparing the preview with a 15-LED strip
 

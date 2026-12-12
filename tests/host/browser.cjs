@@ -92,6 +92,44 @@ const send=message=>notify({target:{value:new TextEncoder().encode(message)}});
  let pendingId;
  characteristic.writeValueWithResponse=async b=>{pendingId=JSON.parse(new TextDecoder().decode(b)).id;send('A:'+(pendingId-1));send('OK')};
  const stale=win.bleWrite();await drain();assert(win.processing);send('A:'+pendingId);assert(await stale);
+ // A successful GATT write can still lose its receipt. Reassert the newest
+ // live settings once, then surface failure instead of spinning forever.
+ win.bleCapabilities.live=1;
+ let fresh=29;
+ win.lightsModulate=(payload,frame)=>({...payload,brightness:frame?.brightness ?? fresh});
+ for (const failure of ['busy','lost']) {
+   const start=writes.length;
+   characteristic.writeValueWithResponse=async b=>{
+     const p=JSON.parse(new TextDecoder().decode(b));writes.push(p);
+     if(writes.length>start+1) send('A:'+p.id);
+     else if(failure==='busy') send('E:'+p.id+':busy');
+   };
+   const task=win.bleWrite({live:true,music:{brightness:3}});
+   fresh--;
+   await nextTimer();
+   assert(await task);
+   assert.equal(writes.length,start+2);
+   assert.notEqual(writes.at(-1).id,writes.at(-2).id);
+   assert.equal(writes.at(-1).brightness,fresh);
+   assert.equal(writes.at(-1).ledCount,win.myData.ledCount);
+   assert.equal(writes.at(-1).live,1);
+ }
+ let missedWrites=0;
+ characteristic.writeValueWithResponse=async()=>{missedWrites++};
+ const missing=win.bleWrite({live:true,music:{brightness:1}});
+ await nextTimer();await nextTimer();
+ assert.equal(await missing,false);assert.equal(missedWrites,2);
+ // A wedged transport is different. Stop cannot start a second write on it.
+ let stuck=0;
+ characteristic.writeValueWithResponse=()=>{stuck++;return new Promise(()=>{})};
+ const hang=win.bleWrite({live:true,music:{brightness:4}});
+ win.bleWrite({live:true});
+ await nextTimer();await nextTimer();
+ assert.equal(stuck,1);assert.equal(await hang,false);assert(!run('isConnected()'));
+ assert.match(win.bleApplyStatus.message,/timed out/);
+ delete win.lightsModulate;
+ characteristic.writeValueWithResponse=appliedWrite;
+ assert(await run('connectToDevice(device)'));
  characteristic.writeValueWithResponse=async()=>{};
  const timeout=win.bleWrite();await nextTimer();assert.equal(await timeout,false);assert(win.bleApplyStatus.message.includes('timeout'));
  characteristic.writeValueWithResponse=async()=>{throw Error('transport failure')};

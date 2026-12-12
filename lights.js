@@ -881,7 +881,7 @@ function setApplyStatus(message, failed = false) {
 function withTimeout(promise, message, duration = BLE_TIMEOUT_MS) {
   let timer;
   return Promise.race([promise, new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(message)), duration);
+    timer = setTimeout(() => reject(Object.assign(new Error(message), {name: 'TimeoutError'})), duration);
   })]).finally(() => clearTimeout(timer));
 }
 
@@ -918,7 +918,7 @@ function releaseDevice(device) {
   if (device.gatt.connected) device.gatt.disconnect?.();
 }
 
-window.bleDisconnect = (restored = true) => {
+window.bleDisconnect = (restored = true, warning) => {
   clearTimeout(reconnectTimer);
   reconnectTimer = null;
   const device = window.bleDevice;
@@ -927,7 +927,7 @@ window.bleDisconnect = (restored = true) => {
   releaseDevice(device);
   try { localStorage.removeItem(LAST_DEVICE_ID_KEY); } catch { /* Storage may be blocked. */ }
   setApplyStatus(restored ? 'Disconnected. Connect Bluetooth to resume.'
-    : 'Disconnected. Preset restore unconfirmed. The strip may keep its last values.', !restored);
+    : warning || 'Disconnected. Preset restore unconfirmed. The strip may keep its last values.', !restored);
   window.dispatchEvent(new CustomEvent('bleDisconnected'));
 };
 
@@ -1172,6 +1172,18 @@ async function sendSettings(characteristic, live, music) {
   if (!applied) return 'Settings sent to legacy firmware; application and current limiting are unconfirmed.';
 
   const status = await applied;
+  // The transport finished, but a live frame was busy, lost its receipt or
+  // referred to a replaced scene. Drain one full, freshly sampled command.
+  // Queued writes have music=false, so a second failure stays visible.
+  if (music && live && (status.error === 'busy' || status.error === 'application timeout' ||
+      (wire.edits && status.error === 'scene'))) {
+    if (status.error !== 'application timeout') await new Promise(resolve => setTimeout(resolve, 100));
+    if (epoch === connectionEpoch && isConnected()) {
+      if (!window.queued) queuedLive = true;
+      window.queued = true;
+      return;
+    }
+  }
   if (status.error === 'application timeout') throw Error('Application timeout. The strip did not confirm the latest settings.');
   if (status.status !== 'applied') throw Error(`Firmware rejected settings: ${status.error || 'unknown error'}`);
   if (epoch !== connectionEpoch) return 'Disconnected.';
@@ -1207,6 +1219,12 @@ window.bleWrite = ({ live = false, music = false } = {}) => {
           if (!window.queued && message !== window.bleApplyStatus?.message) setApplyStatus(message);
         } catch (error) {
           if (epoch !== connectionEpoch) return false;
+          // A timed-out GATT operation may still be writing. Never drain
+          // a queued edit or restore onto that transport.
+          if (error.name === 'TimeoutError') {
+            window.bleDisconnect(false, 'Bluetooth write timed out. Reconnect to restore the preset.');
+            return false;
+          }
           confirmedPayload = null;
           window.pendingCommand?.finish({status:'error',error:error.message});
           setApplyStatus(error.message, true);
