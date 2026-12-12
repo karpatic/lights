@@ -1,4 +1,5 @@
 import { registry as EFFECT_REGISTRY } from './music/registry.mjs';
+import { createSceneEdits } from './music/edits.mjs';
 
 const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c3319123';
 const CHARACTERISTIC_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b2623';
@@ -864,6 +865,7 @@ let connectionEpoch = 0;
 let queuedLive = false;
 let statusCharacteristic = null;
 let confirmedPayload = null;
+let sceneEdits = null;
 const BLE_TIMEOUT_MS = 3000;
 
 function setApplyStatus(message, failed = false) {
@@ -894,6 +896,7 @@ function scheduleReconnect() {
 
 function clearConnection() {
   connectionEpoch++;
+  sceneEdits = null;
   confirmedPayload = null;
   statusCharacteristic?.removeEventListener?.('characteristicvaluechanged', window.bleRead);
   statusCharacteristic = null;
@@ -1004,6 +1007,7 @@ async function connectToDevice(device) {
     if (epoch !== connectionEpoch) throw new Error('Connection changed');
     window.bleProtocol = capabilities ? 2 : 1;
     window.bleCapabilities = capabilities;
+    sceneEdits = capabilities?.edits === 1 && capabilities.live === 1 && sceneFirmwareSupported() ? createSceneEdits() : null;
     if (capabilities) window.myData.pixelPin = capabilities.pixelPin;
     statusCharacteristic = notifications;
     statusCharacteristic.addEventListener('characteristicvaluechanged', window.bleRead);
@@ -1105,7 +1109,7 @@ window.checkConnectionStatus = () => {
 
 // A music tick can only change these controls. Send absolute changed values
 // against the last acknowledged frame. A hardware edit, mode change or new
-// scene tuple always goes through the ordinary full-settings transaction.
+// scene tuple uses the full-settings transaction before any wire encoding.
 function musicDelta(previous, payload) {
   if (!previous) return payload;
   const patch = {};
@@ -1146,7 +1150,8 @@ async function sendSettings(characteristic, live, music) {
   }
   const command = modern && live && music ? musicDelta(confirmedPayload, payload) : payload;
   if (!command) return window.bleApplyStatus?.message || 'Settings applied.';
-  const bytes = new TextEncoder().encode(JSON.stringify(command));
+  const wire = sceneEdits && music && confirmedPayload && command.scene ? sceneEdits.encode(command) : command;
+  const bytes = new TextEncoder().encode(JSON.stringify(wire));
   if (bytes.byteLength > 512) throw Error('Command exceeds the 512-byte BLE value limit. Nothing was sent.');
   let applied;
   if (modern) {
@@ -1169,6 +1174,7 @@ async function sendSettings(characteristic, live, music) {
   if (status.error === 'application timeout') throw Error('Application timeout. The strip did not confirm the latest settings.');
   if (status.status !== 'applied') throw Error(`Firmware rejected settings: ${status.error || 'unknown error'}`);
   if (epoch !== connectionEpoch) return 'Disconnected.';
+  sceneEdits?.applied(command, wire);
   confirmedPayload = payload;
   const ceiling = window.bleCapabilities.currentCeiling;
   if (ceiling === 0) return 'Settings applied. Output disabled by this firmware’s 0 mA ceiling.';

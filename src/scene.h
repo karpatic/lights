@@ -13,6 +13,10 @@ struct LayerConfig {
   uint8_t role=0, parent=0, count=2, gain=100; // base=0 overlay=1 modifier=2
   uint32_t colorTwo=0, colorThree=0, seed=1;
 };
-struct SceneConfig { uint8_t count=0; LayerConfig layers[SCENE_MAX_LAYERS]; };
+struct SceneConfig {
+  uint8_t count=0;
+  LayerConfig layers[SCENE_MAX_LAYERS];
+  uint32_t definitionId=0; // Last full schema-2 command. Zero disables live layer edits.
+};
 struct TransitionConfig { uint8_t type=1; uint32_t durationMs=2500; };
 #endif

@@ -51,7 +51,7 @@ A **Step** route holds its value between strong attacks. It can drive any target
 3. In WebDeckDJ choose **Connect Bluetooth** and select **Music Strip**. Disconnect the other controller first. Changes go live as you play. Open **Try a mix** for recent mixes in this panel session, or save a file to keep one.
 4. **Disconnect** restores the authored values of the last active pattern and keeps that pattern on the strip. An existing scene on the board only exposes its summary. To edit its layers open the mix file and confirm the replacement.
 
-A file contains a name, effect controls or up to six scene nodes, and 1–18 routes. Blends include both patterns and the fader position. Blends and mixes using Step use file version 2. Other mixes still use version 1. The scene format on the wire is unchanged. Cue selection and DJ linking stay in the current panel. It excludes audio, LED count, master brightness, GPIO, power limits, wire order and Bluetooth details. The ESP32 keeps its current rendered settings in RAM. The browser owns any saved presets.
+A file contains a name, effect controls or up to six scene nodes, and 1–18 routes. Blends include both patterns and the fader position. Blends and mixes using Step use file version 2. Other mixes still use version 1. Full scenes still use schema 2. Cue selection and DJ linking stay in the current panel. It excludes audio, LED count, master brightness, GPIO, power limits, wire order and Bluetooth details. The ESP32 keeps its current rendered settings in RAM. The browser owns any saved presets.
 
 ## JavaScript API
 
@@ -79,6 +79,20 @@ const json = encodeMixFile('Shorten the trail', pattern, mix);
 - For several inputs to one destination, each amount contributes its absolute percentage. Any share left below 100% stays at the original value. Above 100% the contributions are normalized by their total weight. Apply Depth once and round at the destination. RGB values scale by channel.
 - For a fully known Solid Color, `solidLimit` and `musicBrightness` adapt the animated range to the receiver's current limiter. The firmware still enforces its own final-frame budget. Keep the original value for a dry mix and for restoration.
 - Use `sceneTuple(scene)` at the wire boundary. A schema 2 scene requires a complete hardware envelope from the receiver. Only send absolute changed controls after the preceding command is acknowledged. A brightness-only update can leave the scene intact.
+
+### Smaller layer updates
+
+Both apps work with existing scene firmware. An ESP32 advertising `edits: 1`, `live: 1`, registry 1 and scene schema 2 can also receive just the changed layers. The first scene on each connection always carries the complete pattern and hardware settings. This changes the size of each message without increasing the update rate.
+
+Create one `createSceneEdits()` writer per compatible connection. Pass the full command to `writer.encode(command)` for live updates, then call `writer.applied(command, wire)` **only after the matching receipt**. For a full setup or restore, pass the same command twice to `applied`. On a missed receipt, send the full scene with a fresh ID before resuming edits. Discard the writer on disconnect.
+
+For example, after full scene 41, this sets layer 2 to 85% opacity, 100% gain, speed 60 and intensity 74.
+
+```json
+{"id":42,"live":1,"edits":[41,[2,85,100,60,74]]}
+```
+
+Each row holds absolute values. If a color changes, append all three colors as packed RGB integers. A single command can include master `brightness` and up to six unique rows. The firmware rejects the whole change if the scene ID, layer IDs or values are invalid. Layer IDs refer to effects in one shared pattern, never to individual devices.
 
 ### Blending API
 

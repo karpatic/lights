@@ -185,6 +185,30 @@ struct CommandReader {
     size_t count=0;while(count<length && position<source.size()) buffer[count++]=source[position++];return count;
   }
 };
+
+// Absolute controls for an existing scene. Only the scratch candidate changes
+// until every tuple and the rest of the command have passed validation.
+const char* editLayers(JsonArrayConst edits, SceneConfig& scene) {
+  if(!scene.definitionId || edits.size()<2 || edits.size()>1u+scene.count ||
+     !edits[0].is<uint32_t>() || edits[0].as<uint32_t>()!=scene.definitionId) return "scene";
+  unsigned touched=0;
+  for(unsigned i=1;i<edits.size();i++) {
+    auto row=edits[i].as<JsonArrayConst>();
+    if(row.size()!=5 && row.size()!=8) return "layer";
+    for(JsonVariantConst n:row) if(!n.is<uint32_t>()) return "type";
+    const auto id=row[0].as<uint32_t>();
+    unsigned slot=0;
+    while(slot<scene.count && scene.layers[slot].id!=id) ++slot;
+    if(slot==scene.count || (touched & (1u<<slot))) return "layer";
+    touched|=1u<<slot;
+    auto& c=scene.layers[slot];
+    const uint32_t bounds[]={255,100,100,EFFECTS[c.effect].maxSpeed,100,0xffffff,0xffffff,0xffffff};
+    for(unsigned k=1;k<row.size();k++) if(row[k].as<uint32_t>()>bounds[k]) return "range";
+    c.opacity=row[1]; c.gain=row[2]; c.speed=row[3]; c.intensity=row[4];
+    if(row.size()==8) { c.color=row[5]; c.colorTwo=row[6]; c.colorThree=row[7]; }
+  }
+  return nullptr;
+}
 }
 #ifdef LIGHTS_HOST_TEST
 static size_t commandArenaUsed=0;
@@ -224,6 +248,12 @@ static const char* parseCommandLocked(const std::string &jsonString, const struc
   }
   if(jsonString.size()>COMMAND_MAX_BYTES) return "size";
   if (!checkMemory()) return "low_memory";
+  if(obj.containsKey("edits")) {
+    if(!obj.containsKey("id") || obj["id"].as<uint32_t>()==data.scene.definitionId) return "id";
+    if(!obj.containsKey("live") || obj["live"]!=1) return "live";
+    // Only id, live, edits and optional master brightness can travel together.
+    if(obj.size()!=3u+obj.containsKey("brightness")) return "field";
+  }
   auto& next=candidate;
   next=data;
   next.live=false;
@@ -247,6 +277,8 @@ static const char* parseCommandLocked(const std::string &jsonString, const struc
       if(a.size()!=2 || !a[0].is<unsigned>() || !a[1].is<unsigned>()) return "type";
       if(a[0].as<unsigned>()>1 || a[1].as<unsigned>()>60000) return "range";
       next.transition.type=a[0]; next.transition.durationMs=a[1];
+    } else if (!strcmp(key, "edits")) {
+      if(const char* error=editLayers(value.as<JsonArrayConst>(),next.scene)) return error;
     } else if (!strcmp(key, "scene")) {
       if (!value.is<JsonArrayConst>()) return "type";
       JsonArrayConst a=value.as<JsonArrayConst>();
@@ -255,6 +287,7 @@ static const char* parseCommandLocked(const std::string &jsonString, const struc
       if(layers.size()<1 || layers.size()>SCENE_MAX_LAYERS || (a[0]==1 && layers.size()>3)) return "layer";
       auto& scene=next.scene;
       scene.count=0;
+      scene.definitionId=a[0]==2 ? obj["id"].as<uint32_t>() : 0;
       for(JsonVariantConst v:layers) {
         LayerConfig c;
         if(a[0]==1) {
@@ -296,6 +329,7 @@ static const char* parseCommandLocked(const std::string &jsonString, const struc
     } else if (!strcmp(key, "lightMode")) {
       if (!value.is<const char*>() || !isKnownMode(value.as<const char*>())) return "mode";
       next.scene.count=0;
+      next.scene.definitionId=0;
       strlcpy(next.lightMode, value.as<const char*>(), sizeof(next.lightMode));
     } else if (!strcmp(key, "colorOrder")) {
       if (!value.is<const char*>()) return "color_order";
@@ -459,6 +493,7 @@ class BleCapabilitiesCallbacks : public BLECharacteristicCallbacks {
     if (sceneOutputReady()) {
       JsonArray scene=doc.createNestedArray("scene");scene.add(2);scene.add(SCENE_MAX_LAYERS);scene.add(COMMAND_MAX_BYTES);
       doc["registry"]=1; // stable generated effect IDs / roles, documented schema 2
+      doc["edits"]=1;
     }
     JsonArray transitions=doc.createNestedArray("transitions");transitions.add("instant");transitions.add("crossfade");
 

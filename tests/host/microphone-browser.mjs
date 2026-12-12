@@ -36,6 +36,7 @@ function devices() {
   const bytes = text => new TextEncoder().encode(text);
   const status = Object.assign(new EventTarget(), { async startNotifications() { return this; } });
   const info = { readValue: async () => bytes(JSON.stringify({
+    edits: window.advertiseEdits,
     protocol: 2, pixelPin: 15, currentCeiling: 3000, live: 1, statusUuid, scene: [2,6,512], registry: 1
   })) };
   const device = Object.assign(new EventTarget(), { name: 'Music Strip', id: 'test-mic' });
@@ -257,6 +258,26 @@ async function check(browser, mobile) {
     } else track.dispatchEvent(new Event('mute'));
   }, mobile);
   await page.waitForFunction(() => track.readyState === 'ended' && writes.at(-1).brightness === 20);
+
+  // Start a fresh session after the interruption. Only the phone's board
+  // advertises layer edits. Both boards must receive the full preset on Stop.
+  await page.reload();
+  if (mobile) await page.evaluate(() => { window.advertiseEdits = 1; });
+  await tap('soundPanel summary');
+  await page.selectOption('.music-example', 'Tidal sparks');
+  await connect();
+  await tap('phoneMic');
+  await page.waitForFunction(() => writes.length >= 4);
+  await tap('phoneMic');
+  await page.waitForFunction(() => track.readyState === 'ended' && !window.processing);
+  const [initial, ...updates] = await page.evaluate(() => writes);
+  const restored = updates.pop();
+  assert.equal(initial.scene[1].length, 3);
+  assert.deepEqual(restored, {...initial, id: restored.id, live: 1});
+  if (mobile) {
+    assert.ok(updates.every(w => w.live === 1 && !w.scene && w.edits?.[0] === initial.id &&
+      w.edits.length > 1 && w.edits.slice(1).every(row => row.length === 5)));
+  } else assert.ok(updates.every(w => w.scene && !w.edits));
   assert.deepEqual(errors, []);
   await page.close();
 }
@@ -273,7 +294,7 @@ try {
   });
   await check(browser, true);
   await check(browser, false);
-  console.log('PASS fake mic, mobile and desktop, both connection orders, 15 LEDs, automatic BLE writes, reconnect, no feedback, rapid stop/disconnect, denial, late permission, file fallback and interruption.');
+  console.log('PASS fake mic, mobile and desktop, both connection orders, 15 LEDs, automatic BLE writes, reconnect, no feedback, rapid stop/disconnect, denial, late permission, file fallback, interruption, scene edits, fallback and full restore.');
 } finally {
   await browser?.close();
   await rm(folder, { recursive: true, force: true });

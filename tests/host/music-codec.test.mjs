@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import controllerSource from './controller-source.cjs';
 import { decodeMixFile, encodeMixFile, normalizePattern, sceneTuple } from '../../music/codec.mjs';
 import { effectPatch, effects, limits } from '../../music/catalog.mjs';
+import { createSceneEdits } from '../../music/edits.mjs';
 import { createRenderer } from '../../preview/engine.mjs';
 
 // Use the existing controller as an independent reference for the wire format.
@@ -139,4 +140,40 @@ test('32 KiB import limit counts UTF-8 bytes, including multibyte names', () => 
   const exact = text + ' '.repeat(32 * 1024 - Buffer.byteLength(text));
   assert.equal(decodeMixFile(exact).name, '🎵');
   assert.throws(() => decodeMixFile(exact + ' '), /32 KiB/);
+});
+
+test('live edits match full scene output and only advance after a receipt', async () => {
+  const writer = createSceneEdits();
+  const bytes = file('preview/renderer.wasm');
+  const full = await createRenderer(bytes), compact = await createRenderer(bytes);
+  const scene = example();
+  const setup = {id: 1, live: 1, brightness: 17, ledCount: 15, maxCurrent: 3000,
+    transition: [0,0], colorOrder: 'GRB', scene: sceneTuple(scene)};
+  assert.equal(writer.encode(setup), setup);
+  full(0, setup);
+  compact(0, setup);
+  writer.applied(setup, setup);
+  for (let id = 2; id <= 60; id++) {
+    scene.layers[0].speed = id;
+    scene.layers[1].colorOne = id * 0x010402;
+    scene.layers[2].opacity = id % 8;
+    const next = {...setup, id, scene: sceneTuple(scene), brightness: id % 18};
+    const wire = writer.encode(next);
+    assert.equal(wire.edits[0], setup.id);
+    assert.deepEqual(wire.edits.slice(1).map(row => row.length), [5,8,5]);
+    assert.deepEqual(writer.encode(next), wire);
+    assert.deepEqual(compact(id * 100, wire), full(id * 100, next));
+    writer.applied(next, wire);
+  }
+  for (const change of [{ledCount: 16}, {maxCurrent: 1500}, {colorOrder: 'RGB'}, {live: 0}, {transition: [1,500]}]) {
+    const cmd = {...setup, id: 61, ...change};
+    assert.equal(writer.encode(cmd), cmd);
+  }
+  for (const change of [{seed: 1}, {id: 77}, {blend: 'over'}, {direction: 1}, {count: 3}]) {
+    const pattern = example();
+    Object.assign(pattern.layers[1], change);
+    const cmd = {...setup, id: 61, scene: sceneTuple(pattern)};
+    assert.notEqual(cmd.scene[1][1], setup.scene[1][1]);
+    assert.equal(writer.encode(cmd), cmd);
+  }
 });
