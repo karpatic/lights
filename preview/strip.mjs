@@ -1,6 +1,9 @@
 import {createRenderer} from './engine.mjs';
-import {audioInput} from './music.mjs?v=10';
-import {adaptMix, compileMix, validateMix, solidLimit, musicBrightness} from '../music/mapping.mjs';
+import {audioInput} from './music.mjs?v=11';
+import {roomMix} from './room.mjs';
+import {adaptMix, compileMix, defaultMix, validateMix, solidLimit, musicBrightness} from '../music/mapping.mjs';
+import {targets} from '../music/catalog.mjs';
+import {describe, fieldName} from '../music/recipes.mjs';
 import {keepAttacks, sameEffects} from '../music/continuity.mjs';
 import {createHitWindow} from '../music/analyzer.mjs';
 import {createSweepClock} from '../music/legacy.mjs';
@@ -10,6 +13,7 @@ import {dryPattern} from '../music/blend.mjs';
 const el = id => document.getElementById(id);
 const canvas = el('stripCanvas'), ctx = canvas.getContext('2d');
 const target = el('soundTarget'), depth = el('soundDepth'), send = el('sendMusic');
+const soundValue = el('soundValue');
 const state = el('previewState');
 const sensitivity = el('soundSensitivity'), band = el('soundBand');
 const panel = el('soundPanel'), pause = el('pauseStrip');
@@ -31,7 +35,7 @@ async function openEditor() {
     }, window.addMusicPreset, null, () => createRenderer(rendererBytes));
     // Keep the starting points within thumb reach above the source settings.
     const start = el('mixStart');
-    start.prepend(host.querySelector('.music-example'), host.querySelector('.music-enable'));
+    start.append(host.querySelector('.music-example'));
     start.append(host.querySelector('.music-message'));
     updateEditor();
   } catch {
@@ -46,12 +50,14 @@ let pattern, evaluate, mixed, signals, mix;
 let dryScene, audioProfile, pendingPosition, restoring;
 let sweep = createSweepClock();
 const hits = createHitWindow();
-let singleDepth = depth.value, singleSensitivity = sensitivity.value;
+let singleDepth, singleSensitivity, showingFill = false;
 let frame, paused = false, changed = true, live = true;
 let listening = false, lastSent = '', sentAt = -Infinity;
-let microphone = false, followMic = false, bandChosen = false;
+let microphone = false, followMic = false, bandChosen = false, controlChosen = false;
 const micBars = [...document.querySelectorAll('.mic-levels i')];
+const micResponse = el('micResponse');
 let previousLayerList = '', lastValue = '', lastProfile = '';
+const isMeter = mode => mode === 'percent' || mode === 'percenttri';
 const labels = new Map(Array.from(el('animationMode').options, o => [o.value, o.text]));
 const gamma = Array.from({length:256}, (_,v) => Math.round(255*Math.pow(v/255,1/2.2)));
 
@@ -115,7 +121,12 @@ function draw(pixels) {
 window.lightsFitMix = data => {
   if (!data.music || !pattern || lastProfile !== window.activeProfileId) return;
   try {
-    data.music.mix = adaptMix(pattern, normalizePattern(data), data.music.mix);
+    const next = normalizePattern(data);
+    const adapted = adaptMix(pattern, next, data.music.mix);
+    if (microphone && !pattern.scene && !next.scene && pattern.lightMode !== next.lightMode) {
+      adapted.routes = roomMix(next).routes;
+    }
+    data.music.mix = adapted;
   } catch {
     delete data.music;
     send.checked = followMic = false;
@@ -137,15 +148,36 @@ function updateEditor() {
       el('soundInfo').textContent = 'This mix has invalid controls. Choose a new effect mix.';
     }
   }
-  el('soundBandLabel').hidden = el('soundTargetLabel').hidden = Boolean(mix);
-  el('soundSimple').hidden = !mix;
-  depth.value = mix ? mix.depth : singleDepth;
-  sensitivity.value = mix ? mix.sensitivity : singleSensitivity;
+  // Give each fresh effect its own response without writing to a saved
+  // preset when the mic starts. Solid and the meters have direct controls.
+  const automatic = microphone && !music && !controlChosen && !pattern.scene &&
+    pattern.lightMode !== 'static' && !isMeter(pattern.lightMode);
+  if (automatic) {
+    mix = roomMix(pattern);
+    if (singleDepth != null) mix.depth = Number(singleDepth);
+    if (singleSensitivity != null) mix.sensitivity = Number(singleSensitivity);
+  }
+  el('soundBandLabel').hidden = Boolean(mix);
+  if (mix) target.value = 'mix';
+  else if (target.value === 'mix') target.value = isMeter(pattern.lightMode) ? 'intensity' : 'brightness';
+  if (!bandChosen) band.value = microphone || pattern.lightMode === 'percenttri' ? 'all' : 'bass';
+  depth.value = mix?.depth ?? singleDepth ?? stored?.depth ?? (isMeter(pattern.lightMode) ? 100 : depth.defaultValue);
+  sensitivity.value = mix?.sensitivity ?? singleSensitivity ?? stored?.sensitivity ?? sensitivity.defaultValue;
   el('responseDepth').value = depth.value + '%';
   el('responseSensitivity').value = sensitivity.value + '%';
+  const layer = Number(target.value) || 0;
+  const field = layer ? 'gain' : (mix ? 'brightness' : target.value);
+  showingFill = isMeter(pattern.lightMode) && (mix
+    ? mix.routes.some(r => r.field === 'intensity') : field === 'intensity');
+  soundValue.hidden = microphone && showingFill;
+  if (microphone) {
+    micResponse.textContent = automatic ? describe(pattern.lightMode)
+      : mix ? 'Effect mix · ' + mix.routes.length + ' routes'
+      : band.selectedOptions[0].text + ' → ' + target.selectedOptions[0].text;
+  }
   const manual = {
     depth: Number(depth.value), sensitivity: Number(sensitivity.value),
-    routes: [{band: band.value, shape: 'level', amount: 100, layer: Number(target.value), field: target.value ? 'gain' : 'brightness'}]
+    routes: [{band: band.value, shape: 'level', amount: 100, layer, field}]
   };
   // Preserve attacks when only the hidden side changed. Switching saved
   // presets starts a new performance even if the two stacks look alike.
@@ -169,7 +201,10 @@ function updateEditor() {
       resume: !music?.enabled && stored, sources});
   }
   if (listening) evaluateAudio();
-  else editor?.meter(null);
+  else {
+    editor?.meter(null);
+    showValue();
+  }
 }
 
 // Mirror the firmware's output gate. A quiet passage can still drive a
@@ -191,21 +226,29 @@ function updateTargets() {
     lastSent = '';
   }
   const layers = window.myData?.scene?.layers || [];
-  const list = layers.map(l => [l.id, l.mode, l.role].join('-')).join(',');
+  const mode = window.myData.lightMode;
+  const list = layers.length ? layers.map(l => [l.id, l.mode, l.role].join('-')).join(',') : mode;
   const profile = window.activeProfileId;
   if (list === previousLayerList && profile === lastProfile) {
     updateEditor();
     return route();
   }
   const selected = target.value;
+  controlChosen = false;
   previousLayerList = list;
-  target.replaceChildren(new Option('Strip brightness',''));
+  target.replaceChildren(new Option('Effect mix','mix'), new Option('Brightness','brightness'));
+  if (!layers.length) {
+    for (const field of targets(mode)) {
+      if (field !== 'brightness') target.add(new Option(fieldName(mode, field), field));
+    }
+  }
   for (const layer of layers) {
     target.add(new Option('#'+layer.id+' '+(labels.get(layer.mode) || layer.mode)+' gain', String(layer.id)));
   }
+  target.value = !layers.length && isMeter(mode) ? 'intensity' : 'brightness';
   if (profile === lastProfile && layers.some(l => String(l.id) === selected)) target.value = selected;
   // Never silently redirect a layer modulation to a different preset or the entire strip.
-  if (selected && target.value !== selected) send.checked = followMic = false;
+  if (Number(selected) && target.value !== selected) send.checked = followMic = false;
   if (lastProfile && profile !== lastProfile) send.checked = false;
   lastProfile = profile;
   updateEditor();
@@ -251,8 +294,24 @@ function evaluateFrame(sample) {
   result.brightness = musicBrightness(result.brightness, ceiling, currentRange());
   return result;
 }
+function showValue() {
+  const current = mixed?.pattern || pattern;
+  let text = '';
+  if (showingFill) {
+    const fill = current.intensity;
+    const count = base.ledCount;
+    text = 'Fill ' + fill + '% · ' + Math.floor(count * fill / 100) + '/' + count + ' LEDs';
+    if (microphone && micResponse.textContent !== text) micResponse.textContent = text;
+  } else if (!mix && target.value === 'brightness') {
+    text = (mixed?.brightness ?? base.brightness) + '%';
+  } else if (!mix && current && Object.hasOwn(current, target.value)) {
+    text = current[target.value] + '%';
+  }
+  if (soundValue.textContent !== text) soundValue.textContent = text;
+}
 function evaluateAudio() {
   mixed = evaluateFrame(signals);
+  if (panel.open || (microphone && showingFill)) showValue();
   el('levelMeter').value = mixed.level;
   if (microphone && signals && !document.hidden) {
     micBars[0].style.transform = 'scaleX(' + signals.bass.level + ')';
@@ -325,10 +384,8 @@ const sample = audioInput((active, mic) => {
   el('levelMeter').value = 0;
   // Speech, claps and phone speakers have little bass. Follow the full
   // room by default, preserving any manual band choice or authored routes.
-  if (mic !== wasMic && !bandChosen) {
-    band.value = mic ? 'all' : 'bass';
-    updateEditor();
-  }
+  if (mic !== wasMic) updateEditor();
+  if (!active) showValue();
   route();
   if (!active && wasSending) restore();
 });
@@ -358,8 +415,19 @@ function adjust() {
     updateEditor();
   }
 }
-for (const control of [band, target, depth, sensitivity]) control.addEventListener('input', adjust);
-el('soundSimple').onclick = () => window.setMusicMix({enabled: false, mix});
+band.addEventListener('input', () => { controlChosen = bandChosen = true; updateEditor(); });
+for (const control of [depth, sensitivity]) control.addEventListener('input', adjust);
+target.addEventListener('input', () => {
+  controlChosen = target.value !== 'mix';
+  if (target.value === 'mix') {
+    const next = window.myData.music?.mix || (microphone ? roomMix(pattern) : defaultMix(pattern));
+    window.setMusicMix({enabled:true, mix:{...next, depth:Number(depth.value), sensitivity:Number(sensitivity.value)}});
+  } else if (mix && window.myData.music) {
+    singleDepth = mix.depth;
+    singleSensitivity = mix.sensitivity;
+    window.setMusicMix({enabled:false, mix});
+  } else updateEditor();
+});
 window.addEventListener('lightsProfileRenamed', updateEditor);
 window.addEventListener('lightsSettingsChanged', e => {
   live = Boolean(e.detail.live);
@@ -384,7 +452,6 @@ pause.addEventListener('click', () => {
   pause.textContent = paused ? 'Resume preview' : 'Pause preview';
   if (paused) state.textContent = 'Preview paused. Connected lights are unaffected.';
 });
-band.addEventListener('input', () => { bandChosen = true; });
 
 function transmit(now) {
   // Editing or restoring a preset still sends its full state. A deliberate
@@ -437,7 +504,7 @@ function tick() {
     const reason = outputOff() || (listening && currentRange() < base.brightness
         ? 'Solid music range · current limiting starts around ' + Math.round(currentRange()) + '% brightness.'
       : base.lightMode === 'shift' ? 'Shift rotates the previous pattern. A solid color looks stationary.'
-      : base.lightMode === 'sunrise' && base.speed ? 'Sunrise and sunset durations use real minutes.'
+      : base.lightMode === 'sunrise' && base.speed ? 'Sunrise uses real minutes. Set duration to 0 for full sun.'
       : 'Simulation · '+ceiling.toLocaleString()+' mA ceiling');
     if (state.textContent !== reason) state.textContent = reason;
   } catch (error) {

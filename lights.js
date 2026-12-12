@@ -745,7 +745,7 @@ function applyModeSettings(mode, applyDefaults) {
   const visibleSettings = new Set(config.settings || []);
   const speed = document.getElementById('speed');
   if (speed) speed.max = mode === 'sunrise' ? '120' : '100';
-  const labels = { intensity: (mode === 'percent' || mode === 'percenttri') ? 'Percentage filled' : 'Intensity',
+  const labels = { intensity: mode === 'percenttri' ? 'Fill (%)' : mode === 'percent' ? 'Percentage filled' : 'Intensity',
     speed: mode === 'sunrise' ? 'Sun phase / duration' : 'Speed (0 slowest, 100 fastest)' };
   Object.entries(labels).forEach(([field, text]) => {
     const label = document.querySelector?.(`label[for="${field}"]`);
@@ -773,6 +773,9 @@ function applyModeSettings(mode, applyDefaults) {
   }
 
   const nextData = { ...window.myData, lightMode: mode, scene: null };
+  // A newly selected meter can use the whole strip, even after an effect
+  // with zero intensity. Loading a saved preset bypasses these defaults.
+  if (mode === 'percenttri' || mode === 'percent') nextData.intensity = 100;
   Object.entries(config.defaults || {}).forEach(([fieldId, value]) => {
     const dataKey = FIELD_MAP[fieldId];
     // Brightness is the strip's master control, including an intentional blackout.

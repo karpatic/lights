@@ -118,7 +118,8 @@ async function check(browser, mobile) {
   await tap('phoneMic');
   await page.waitForFunction(() => window.track?.readyState === 'live' && document.querySelector('#levelMeter').value > 0.25);
   assert.equal(await el('phoneMic').getAttribute('aria-pressed'), 'true');
-  assert.ok(await el('micGain').isVisible());
+  assert.ok(await el('micAuto').isChecked());
+  assert.ok(await el('micGain').isHidden());
   const input = await page.evaluate(() => inputs[0]);
   assert.ok(input.audio && !input.video);
   if (mobile) {
@@ -190,12 +191,48 @@ async function check(browser, mobile) {
     await el('maxCurrent').fill('3000');
     await tap('settingsClose');
     await page.waitForFunction(() => writes.length > 1 && writes.at(-1).colorOne != null && !('lightMode' in writes.at(-1)));
-    await tap('soundSimple');
+    await el('soundTarget').selectOption('brightness');
     await el('animationMode').selectOption('static');
   }
   if (mobile) {
+    const target = el('soundTarget');
+    await el('animationMode').selectOption('pacifica');
+    assert.equal(await target.inputValue(), 'mix');
+    assert.match(await el('micResponse').textContent(), /waves/);
+    assert.ok(await page.evaluate(() => !myData.music), 'mic defaults do not write a mix into the draft');
+    await el('animationMode').selectOption('percenttri');
+    assert.equal(await target.inputValue(), 'intensity');
+    assert.deepEqual(await target.locator('option').allTextContents(), ['Effect mix', 'Brightness', 'Fill']);
+    assert.equal(await el('soundDepth').inputValue(), '100');
+    assert.equal(await el('intensity').inputValue(), '100');
+    const start = await page.evaluate(() => writes.length);
+    await page.waitForFunction(start => writes.slice(start).some(w => w.intensity === 100), start);
+    await page.waitForFunction(() => document.querySelector('#micResponse').textContent.includes('15/15'));
+    // Hold silence beyond the pulse's release tail without stopping capture.
+    await page.evaluate(() => { track.enabled = false; });
+    await page.waitForFunction(() => writes.at(-1).intensity === 0);
+    assert.match(await el('micResponse').textContent(), /Fill 0% · 0\/15 LEDs/);
+    assert.ok(await page.evaluate(start => writes.slice(start).every(w =>
+      w.brightness == null || w.brightness === 20), start), 'Fill keeps brightness steady');
+    await target.selectOption('brightness');
+    await page.waitForFunction(() => writes.at(-1).brightness === 0 && writes.at(-1).intensity === 100);
+    await target.selectOption('intensity');
+    await page.waitForFunction(() => writes.at(-1).brightness === 20 && writes.at(-1).intensity === 0);
+    await page.evaluate(() => { track.enabled = true; });
+    await page.waitForFunction(() => writes.at(-1).intensity > 80);
+    await el('animationMode').selectOption('static');
+    assert.equal(await target.inputValue(), 'brightness');
+    assert.ok(await el('sendMusic').isChecked(), 'returning to Solid keeps the mic live');
+    await page.waitForFunction(() => writes.at(-1).brightness < 20);
+
     await tap('sendMusic');
     await page.waitForFunction(() => writes.at(-1).brightness === 20 && !window.processing);
+    await tap('micAuto');
+    await el('micGain').fill('-18');
+    assert.equal(await el('micGainValue').textContent(), '-18 dB');
+    await tap('micAuto');
+    assert.equal(await el('sendMusic').isChecked(), false, 'input changes respect preview only');
+    assert.equal(await page.evaluate(() => inputs.length), 1, 'auto and manual share the same capture');
     await tap('bleDisconnect');
     await connect();
     assert.equal(await el('sendMusic').isChecked(), false, 'reconnecting respects a manual opt-out');

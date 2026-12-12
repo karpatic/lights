@@ -13,7 +13,7 @@
 #soundPanel .control-note { margin:8px 0 0; overflow-wrap:anywhere; }
 .source-buttons button { font-size:.84rem; }
 #trackPlayer { width:100%; height:42px; margin-top:12px; }
-.sound-controls { margin:12px 0; display:grid; grid-template-columns:1fr 1.3fr 1fr 1fr; align-items:center; gap:14px; }
+.sound-controls { margin:12px 0; display:grid; grid-template-columns:repeat(3,1fr); align-items:center; gap:14px; }
 .sound-controls label { display:block; min-width:0; }
 .sound-controls select, .sound-controls input { display:block; width:100%; margin-top:4px; }
 .sound-controls input { height:34px; accent-color:#4f46e5; }
@@ -28,14 +28,17 @@
   .source-buttons button { padding:8px; }
 }
 #mixStart { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-#mixStart :is(button,select) { min-height:42px; }
-#mixStart button { color:#4338ca; border-color:#a5b4fc; background:#eef2ff; }
+#mixStart select { min-height:42px; }
+.response-heading { grid-column:1/-1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; font-weight:600; }
+#soundValue { color:#4338ca; font-variant-numeric:tabular-nums; }
+#soundMix .music-enable { display:none; }
 #mixStart .music-message { grid-column:1/-1; }
 .sound-controls:has(#soundBandLabel[hidden]) { grid-template-columns:1fr 1fr; }
 #soundMix { margin: 16px 0; }
 #soundMix .music-input select { box-shadow: inset 0 -3px color-mix(in srgb, var(--tone) 15%, transparent); }
 @media (max-width: 830px) {
   .sound-controls { grid-template-columns: 1fr 1fr; gap: 8px; }
+  #soundBandLabel { grid-column:1/-1; }
 }
 
 #saveBeat { display: inline-block; margin-top: 5px; color: #4338ca; font-size: .84rem; }
@@ -91,7 +94,7 @@
 .mic-info { font-size: .83rem; overflow-wrap: anywhere; }
 #micStatus { font-size: .8rem; color: #c5d4ed; }
 #phoneMic[aria-pressed=true] + .mic-info strong { color: #8ff2de; }
-#micControls {
+#micControls, #micManual {
   display: grid;
   grid-column: 1/-1;
   grid-template-columns: auto minmax(0,1fr) 4.4em;
@@ -100,6 +103,10 @@
   font-size: .84rem;
   color: #e7edff;
 }
+#micControls { grid-template-columns:auto minmax(0,1fr); }
+.mic-auto { display:flex; align-items:center; min-height:44px; gap:6px; cursor:pointer; }
+#micAuto { width:20px; height:20px; margin:0; accent-color:#98eada; }
+#micResponse { padding-top:5px; text-align:right; font-size:.78rem; color:#c5d4ed; font-variant-numeric:tabular-nums; }
 #micGainValue { text-align:right; font-variant-numeric: tabular-nums; }
 #micGain { width:100%; margin:0; height:40px; accent-color: #98eada; }
 .mic-levels {

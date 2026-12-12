@@ -164,11 +164,11 @@ try {
   assert.equal(await panel.locator('#sendMusic').isDisabled(), true);
   // A single control can temporarily take over without baking the fader
   // position into the saved layer opacities or losing the two sets of routes.
-  await panel.locator('#soundSimple').click();
+  await panel.locator('#soundTarget').selectOption('brightness');
   const paused = await saveReload();
   verifyPreset(paused.active, paired, destination, false);
   assert.equal(await position.isVisible(), false);
-  await panel.getByRole('button', { name: 'Resume mix' }).click();
+  await panel.locator('#soundTarget').selectOption('mix');
   assert.equal(await position.inputValue(), '37');
   const blendFile = await downloadMix(panel);
   const portable = { format: 'lights-mix', version: 2, ...paired };

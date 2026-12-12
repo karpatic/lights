@@ -105,6 +105,23 @@ The current implementation controls one ESP32 over Bluetooth. A future broadcast
 
 In an offline experiment I dropped every possible run of three edits followed by another edit in the same scene. With the current changed-layer messages, 2,994 of 3,537 cases matched the intended layer settings on the next delivery. Repeating the latest values of controls touched in the previous three updates recovered all 3,537 cases for 2.5% more JSON over the session. The test assumed successful scene setup. It measured settings, leaving animation timing, missed definitions and actual radio performance open. The acknowledged Bluetooth path skips this repetition.
 
+## Hearing the room through a phone
+
+WebDeckDJ has a direct audio feed. If the DJ lowers the master, Level should fall with it. A phone in a crowd needs to find the musical changes inside a shifting sound level. The phone therefore adjusts incoming band magnitudes before the shared Level, Hit, Flow and Step analysis. Files, shared tabs and the DJ master keep their original gain response.
+
+At 40 samples per second, the phone compares the last 1.8 seconds of each band with its recent low and high levels. A shorter window helps it settle during breaks. If the overall level stays flat, rises in individual bands can still drive the full-mix meter. The mic starts with the same movement and color controls as the DJ recipes. Many patterns share their brightness response between a specific band and a brief full-mix accent. The two percentage effects can put the whole response into lit length.
+
+These are simulated full-mix Level readings at the 10th, 50th and 90th percentiles. Each row uses seconds 1 through 23 of a 24-second mono input at 48 kHz with a 2,048-sample FFT. The music tests use [Window Seat](../preview/window-seat.mp3) with a simulated phone frequency response and room reflections.
+
+| Input | Previous mic at +12 dB | Auto level |
+| --- | --- | --- |
+| Quiet music, −48 dBFS RMS | 3 / 5 / 7% | 11 / 56 / 96% |
+| Loud music, −7.8 dBFS RMS, 2.8% of samples clipped | 100 / 100 / 100% | 11 / 57 / 96% |
+| Music with a steady room background | 96 / 100 / 100% | 10 / 47 / 91% |
+| The same background alone | 87 / 89 / 91% | 0 / 0 / 0% |
+
+The longest uninterrupted period at or above 98% on the loud track fell from 13.95 seconds to 150 ms. Abrupt gain changes and low rumble can still cause false hits. A phone that clips the input has already lost detail. Actual Android mic processing and radio timing need a physical test.
+
 ## Comparing the preview with a 15-LED strip
 
 Set **LED count** to 15 before connecting in WebDeckDJ. Load Window Seat on A, start **Three bands**, and connect only WebDeckDJ. Watch the three groups join in order. During the second half, switch to **Tidal sparks**, then back to **Solid Color** with **Effect mix** selected and a visible color. Move **Depth** to zero and back up. A steady color at zero and a bass pulse above zero distinguish the original pattern from its audio response.

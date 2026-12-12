@@ -61,7 +61,7 @@ const wait = ms => new Promise(resolve=>setTimeout(resolve,ms));
     if (process.env.LIGHTS_LEGACY === '1') assert.deepEqual(pulse.transition, [0,0]);
     else assert.equal(pulse.live,1);
     await page.select('#controlKind','scene');
-    await page.waitForFunction(()=>document.querySelector('#soundTarget').options.length===2);
+    await page.waitForFunction(()=>document.querySelector('#soundTarget option[value="1"]'));
     await page.select('#soundTarget','1');
     await page.waitForFunction(()=>window.testWrites.at(-1).scene && parseInt(window.testWrites.at(-1).scene[1][0].slice(35,37),16)<50);
     assert.equal(await page.evaluate(()=>window.myData.scene.layers[0].gain),100);

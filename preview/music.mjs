@@ -1,4 +1,5 @@
-import { createAnalyzer } from '../music/analyzer.mjs';
+import { createAnalyzer } from '../music/analyzer.mjs?v=2';
+import { createRoomInput } from './room.mjs';
 export { bandLevel, envelope } from '../music/analyzer.mjs';
 
 // Keep the user's stored brightness/gain as the upper bound. A silent source
@@ -15,12 +16,12 @@ export function modulate(payload, data, target, factor, encode) {
 
 // Room noise can make layer gains jitter between adjacent values. Compare to
 // the last accepted level so slow fades still move. Never hold a hit or step.
-export function steadyMic(read) {
+export function steadyMic(read, peak = 1) {
   const held = {};
   return now => {
     const frame = read(now);
     for (const key of ['bass', 'mids', 'highs', 'all']) {
-      const band = frame[key], level = band.level;
+      const band = frame[key], level = band.level / peak;
       if (level < .005) held[key] = 0;
       else if (level > .995) held[key] = 1;
       else if (held[key] === undefined || Math.abs(level - held[key]) >= .02) held[key] = level;
@@ -42,8 +43,10 @@ export function audioInput(onChange) {
   const micStatus = document.getElementById('micStatus');
   const micTitle = document.getElementById('micTitle');
   const gain = document.getElementById('micGain');
+  const auto = document.getElementById('micAuto');
   let context, analyser, analyze, fileSource, stream, streamSource, url, highSince;
-  let microphone = false, requesting = false, micGain, wakeLock;
+  let microphone = false, requesting = false, micGain, wakeLock, waveform;
+  let nextCheck, clipped, warningUntil;
   let version = 0;
   const unavailable = !window.isSecureContext ? 'Open Lights over HTTPS to use the mic.'
     : !navigator.mediaDevices?.getUserMedia ? 'Microphone unavailable. Try Chrome on Android.' : '';
@@ -58,11 +61,17 @@ export function audioInput(onChange) {
   }
   showMic();
   function adjustGain() {
-    const db = Number(gain.value);
+    const db = auto.checked ? 0 : Number(gain.value);
+    document.getElementById('micManual').hidden = auto.checked;
     document.getElementById('micGainValue').value = (db > 0 ? '+' : '') + db + ' dB';
     if (micGain) micGain.gain.setTargetAtTime(10 ** (db / 20), context.currentTime, 0.015);
   }
   gain.addEventListener('input', adjustGain);
+  auto.addEventListener('change', () => {
+    adjustGain();
+    // Switching input range must not reopen capture or rearm a muted strip.
+    if (microphone) startAnalysis();
+  });
   adjustGain();
 
   // The mic is a foreground instrument. Keep the phone awake where allowed,
@@ -82,15 +91,21 @@ export function audioInput(onChange) {
     }
     return context.resume();
   }
+  function startAnalysis() {
+    highSince = undefined;
+    const adapt = microphone && auto.checked;
+    analyze = createAnalyzer(analyser, adapt ? createRoomInput() : undefined);
+    // The shared meter has a soft knee. Let real peaks reach the last LED.
+    if (microphone) analyze = steadyMic(analyze, adapt ? .92 : 1);
+    waveform = adapt ? new Float32Array(analyser.fftSize) : null;
+    nextCheck = clipped = warningUntil = 0;
+  }
   function notify() {
     const active = Boolean(stream || (url && !player.paused && !player.ended));
     document.getElementById('soundBadge').textContent = microphone ? 'Mic' :
       active ? (stream ? 'Tab audio' : 'Playing') : url ? 'Paused' : 'Off';
     stop.disabled = !(requesting || stream || url);
-    if (active) {
-      analyze = createAnalyzer(analyser);
-      if (microphone) analyze = steadyMic(analyze);
-    }
+    if (active) startAnalysis();
     onChange(active, microphone);
   }
   function reset(message = 'Music stopped. The preset controls are restored.', micMessage) {
@@ -239,10 +254,21 @@ export function audioInput(onChange) {
   return now => {
     const sample = analyze(now);
     if (microphone) {
+      // Only check the unboosted mic. Turning down software gain cannot
+      // recover a waveform already flattened by the device.
+      if (waveform && now >= nextCheck) {
+        nextCheck = now + 250;
+        analyser.getFloatTimeDomainData(waveform);
+        let peaks = 0;
+        for (const x of waveform) if (Math.abs(x) >= .995) peaks++;
+        clipped = Math.max(0, Math.min(6, clipped + (peaks > waveform.length * .01 ? 2 : -1)));
+        if (clipped >= 4) warningUntil = now + 3000;
+      }
       // A pinned response can make a working strip look unresponsive.
       if (sample.all.level < .98) highSince = undefined;
       else highSince ??= now;
-      const title = highSince != null && now - highSince >= 1000 && +gain.value > +gain.min
+      const title = now < warningUntil ? 'Mic clipping. Move back.'
+        : !auto.checked && highSince != null && now - highSince >= 1000 && +gain.value > +gain.min
         ? 'Try less gain' : 'Listening';
       if (micTitle.textContent !== title) micTitle.textContent = title;
     }

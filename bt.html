@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lights · Strip controller</title><link rel="icon" href="data:,">
-<script>window.w=window</script><link rel="stylesheet" href="./bt.css?v=10"><link rel="stylesheet" href="./preview/strip.css?v=10"><link rel="stylesheet" href="./music/editor.css?v=8">
+<script>window.w=window</script><link rel="stylesheet" href="./bt.css?v=10"><link rel="stylesheet" href="./preview/strip.css?v=11"><link rel="stylesheet" href="./music/editor.css?v=8">
 </head>
 <body><div class="container">
 <header class="topbar"><h1>Lights</h1>
@@ -96,16 +96,21 @@
         <div class="mic-levels" aria-label="Microphone levels">
           <span>Bass<i></i></span><span>Mids<i></i></span><span>Highs<i></i></span>
         </div>
-        <label for="micGain">Mic gain</label>
-        <input id="micGain" type="range" min="-12" max="36" step="1" value="12">
-        <output id="micGainValue" for="micGain">+12 dB</output>
+        <label class="mic-auto"><input type="checkbox" id="micAuto" checked> Auto level</label>
+        <span id="micResponse"></span>
+        <div id="micManual" hidden>
+          <label for="micGain">Mic gain</label>
+          <input id="micGain" type="range" min="-36" max="36" step="1" value="0">
+          <output id="micGainValue" for="micGain">0 dB</output>
+        </div>
       </div>
     </div>
   </div>
   <details id="soundPanel">
     <summary>Music response <span id="soundBadge">Off</span></summary>
     <div id="mixStart" class="music-editor">
-      <button type="button" id="soundSimple" hidden>Single control</button>
+      <div class="response-heading"><label for="soundTarget">Music controls</label><span id="soundValue"></span></div>
+      <select id="soundTarget"></select>
     </div>
     <div class="sound-meter"><meter id="levelMeter" min="0" max="1" value="0" aria-label="Music level"></meter>
       <label><input type="checkbox" disabled id="sendMusic"> Send to strip</label>
@@ -128,7 +133,6 @@
           <option value="highs">Highs</option><option value="all">Full mix</option>
         </select>
       </label>
-      <label id="soundTargetLabel">Control<select id="soundTarget"><option value="">Strip brightness</option></select></label>
       <label>Depth <output id="responseDepth">75%</output>
         <input id="soundDepth" type="range" min="0" max="100" value="75">
       </label>
@@ -227,4 +231,4 @@
 <p class="control-note">Incomplete or out-of-range entries keep the last valid value. Disconnecting leaves the strip running and stops automatic reconnection.</p>
 <p class="control-note">0 mA requests black output. Brightness and the device current ceiling still apply. Black output still draws idle power.</p>
 </dialog><div id="lights"></div></div>
-<script type="module" src="./lights.js?v=13"></script><script type="module" src="./preview/strip.mjs?v=14"></script></body></html>
+<script type="module" src="./lights.js?v=14"></script><script type="module" src="./preview/strip.mjs?v=15"></script></body></html>

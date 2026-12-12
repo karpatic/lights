@@ -6,7 +6,9 @@ A **pattern** is a single effect or a stack of layers. A **route** tells one par
 
 In [Lights](../bt.html), open **Music response**, choose **Try a mix → Three bands** and press **Test beat**. [Window Seat](../preview/window-seat.mp3) is an original 24-second instrumental at 120 BPM. Watch the bass first, then listen for keys around four seconds and hats around eight. Try **Depth** at 0% and bring it back up while the beat plays.
 
-Choose **Audio file** for your own track. For room sound, tap **Start mic** next to the preview. Mic gain adjusts the input before analysis. In single-control mode the mic starts on Full mix unless you already chose a band. Existing routes keep their own bands. [Phone setup](../README.md#use-the-phone-microphone) covers Bluetooth and permissions.
+Choose **Audio file** for your own track. For room sound, tap **Start mic** next to the preview. **Auto level** continuously adjusts to the room. Turn it off for manual **Mic gain**. The phone adapts the signal before Level, Hit, Flow and Step. Opening a mix keeps its saved routes. [Phone setup](../README.md#use-the-phone-microphone) covers Bluetooth and permissions.
+
+For a quick comparison, choose **Percentage Tri-Color** and open **Music response → Music controls**. **Fill** changes the lit length, **Brightness** changes the light level, and **Effect mix** lets you edit or resume the routes. **Fill (%)** sets the longest lit section and **Depth** controls how far it can shrink. Single controls follow the full mix on the mic unless you select a band.
 
 In WebDeckDJ, load a track, press Play and open **Audio FX**. WebDeckDJ listens to the master directly, including the faders, master gain and samples. Headphone cue stays private.
 
@@ -46,7 +48,7 @@ A **Step** route holds its value between strong attacks. It can drive any target
 
 ## Move a mix between apps
 
-1. Build a pattern in Lights. **Use effect mix** gives each effect its starting routes. Edit the routes and choose **Save current** to keep the local preset.
+1. Build a pattern in Lights. Choose **Music controls → Effect mix** for the starting routes. Edit the routes and choose **Save current** to keep the local preset.
 2. **Save file** downloads a versioned `.lights.json` file. A single control exports as a single Level route. **Open mix** reads that file in either app. Importing into Lights creates a new preset using the receiving controller's hardware and brightness settings.
 3. In WebDeckDJ choose **Connect Bluetooth** and select **Music Strip**. Disconnect the other controller first. Changes go live as you play. Open **Try a mix** for recent mixes in this panel session, or save a file to keep one.
 4. **Disconnect** restores the authored values of the last active pattern and keeps that pattern on the strip. An existing scene on the board only exposes its summary. To edit its layers open the mix file and confirm the replacement.

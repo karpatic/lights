@@ -11,13 +11,17 @@ Start with `PROJECT_STATE.md` for current status and resume order.
 Open [the controller](bt.html) in Chrome on Android over HTTPS. It works as a static page under a GitHub Pages project path. A plain HTTP link to a laptop's LAN address will leave microphone and Bluetooth access unavailable.
 
 1. Check the LED count beside the preview before connecting. Tap it to edit the count. The first preset on a small touchscreen starts at 15. **Presets → Save current** keeps changes to this preset on this browser.
-2. Tap **Start mic**, allow microphone access and watch the preview. Turn up **Mic gain** if the three meters barely move. Turn it down if they stay full. Try **Music response → Try a mix → Three bands** for three groups of five LEDs.
+2. Tap **Start mic**, allow microphone access and give **Auto level** a couple of seconds to learn the room. Try **Music response → Try a mix → Three bands** for three groups of five LEDs.
 3. Disconnect any other controller from the board. Tap **Connect Bluetooth** and select **Music Strip**. Connecting applies the current preset. A running mic drives a compatible strip automatically, in either connection order. Uncheck **Send to strip** to keep listening in preview only.
 4. Keep Lights visible. **Stop mic** releases the microphone and restores the unmodulated controls. Leaving the page also stops capture. Closing a tab abruptly or losing Bluetooth can leave the last values on the strip.
 
 The mic hears the room. Audio stays in the browser and never plays through the speaker. Only light settings go to the ESP32.
 
-**Effect** changes the pattern and keeps your brightness setting. Open **Music response** and choose **Use effect mix** to let each effect respond to different parts of the sound. Try **Relay** under **Try a mix** for a small message on each strong bass hit. At zero brightness, manual edits still reach the strip while automatic music updates pause.
+**Auto level** follows changes in bass, mids and highs even when the overall volume stays high. If **Mic clipping** appears, move the phone farther from the speaker. To set a fixed input level, turn off **Auto level** and adjust **Mic gain**. Neither choice changes the strip's brightness limit.
+
+For a level meter, choose **Percentage Tri-Color** and open **Music response**. Under **Music controls**, **Fill** changes how many LEDs light up at a steady brightness. **Brightness** keeps the length fixed and varies the light level. **Effect mix** opens the editable routes. Set **Fill (%)** and **Depth** to 100% for the full range from silence to all 15 LEDs.
+
+Try **Pacifica** for waves that speed up with the bass or **Meteor** for sparks of high percussion and a trail that stretches with the bass. With the mic running, new effects start with their own responses. For **Solid Color**, room volume controls brightness. The percentage meters start on **Fill**. Open **Music response → Music controls → Effect mix** to edit the routes. Saved mixes keep their assignments. At zero brightness, manual edits still reach the strip while automatic music updates pause.
 
 If the preview fails to load, the controls still work. **Retry preview** brings the simulation back without restarting the mic.
 
@@ -26,7 +30,7 @@ If the preview fails to load, the controls still work. **Retry preview** brings 
 Run `npm start` with Node 18.17 or newer. Open [the controller](http://localhost:8000/bt.html). Keep the tab visible for smooth playback.
 
 1. Pick an effect or a layered preset. The preview follows the strip from left to right, then down to the next row. Shift rotates the preceding pattern, so try Static Tri-Color first. Sunrise and sunset durations use real minutes.
-2. Open **Music response**, choose **Try a mix → Three bands** and press **Test beat**. On 15 LEDs each band gets five pixels. For your own music choose **Audio file** or **Tab audio**. Choose **Use effect mix** to start with the selected effect's own routes.
+2. Open **Music response**, choose **Try a mix → Three bands** and press **Test beat**. On 15 LEDs each band gets five pixels. For your own music choose **Audio file** or **Tab audio**. Choose **Music controls → Effect mix** to start with the selected effect's own routes.
 3. Choose the frequency, response, destination and signed amount for each route. **Depth** blends between the original pattern and the music. **Save current** stores the draft with this local preset. **Save file** downloads a portable pattern and its routes.
 4. For a DJ set, disconnect the controller, open **Audio FX** in WebDeckDJ and choose **Open mix**. WebDeckDJ follows its own master and connects directly to Music Strip. Use **Open mix** in Lights to bring an edited file back as a new preset. The receiving app keeps its own LED count, brightness and hardware settings.
 5. For files, the test beat and tab audio, connect the intended device and check **Send to strip**. Live firmware and older protocol 2 boards with instant transitions are supported. Music updates run at most ten times per second. Pausing the audio or pressing **Stop** restores the authored values. **Pause preview** affects only the canvas.
