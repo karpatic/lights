@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const dir='.test-output';fs.mkdirSync(dir,{recursive:true});
 const storage=new Map(),events=[],writes=[],timers=new Map();let timerId=0;
 const labels=new Map(),elements=new Map();
-const ctx={TextEncoder,TextDecoder,console:{log(){},warn(){},error(){}},
+const ctx={TextEncoder,TextDecoder,performance,console:{log(){},warn(){},error(){}},
  setTimeout:(fn,ms)=>{timers.set(++timerId,{fn,ms});return timerId},clearTimeout:id=>timers.delete(id),
  window:{__lightsDisableAutoBind:true,dispatchEvent:e=>events.push(e)},
  document:{getElementById:id=>elements.get(id)||null,querySelector:q=>labels.get(q)||null},
@@ -97,15 +97,20 @@ const send=message=>notify({target:{value:new TextEncoder().encode(message)}});
  win.bleCapabilities.live=1;
  let fresh=29;
  win.lightsModulate=(payload,frame)=>({...payload,brightness:frame?.brightness ?? fresh});
- for (const failure of ['busy','lost']) {
+ for (const failure of ['busy','lost','superseded']) {
    const start=writes.length;
    characteristic.writeValueWithResponse=async b=>{
      const p=JSON.parse(new TextDecoder().decode(b));writes.push(p);
      if(writes.length>start+1) send('A:'+p.id);
-     else if(failure==='busy') send('E:'+p.id+':busy');
+     else if(failure!=='lost') send('E:'+p.id+':busy');
    };
-   const task=win.bleWrite({live:true,music:{brightness:3}});
+   let restored=0;
+   const task=win.bleWrite({live:true,music:{brightness:3},restoreHits:()=>restored++});
    fresh--;
+   if(failure==='superseded') {
+     await drain();
+     win.bleWrite({live:true}); // Stop or an edit arrived during backoff.
+   }
    await nextTimer();
    assert(await task);
    assert.equal(writes.length,start+2);
@@ -113,6 +118,7 @@ const send=message=>notify({target:{value:new TextEncoder().encode(message)}});
    assert.equal(writes.at(-1).brightness,fresh);
    assert.equal(writes.at(-1).ledCount,win.myData.ledCount);
    assert.equal(writes.at(-1).live,1);
+   assert.equal(restored,failure==='busy'?1:0,'only replay a rejected attack if no edit superseded it');
  }
  let missedWrites=0;
  characteristic.writeValueWithResponse=async()=>{missedWrites++};

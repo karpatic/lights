@@ -1127,7 +1127,7 @@ function musicDelta(previous, payload) {
   return patch;
 }
 
-async function sendSettings(characteristic, live, music) {
+async function sendSettings(characteristic, live, music, restoreHits) {
   const epoch = connectionEpoch;
   if (window.myData.scene && !sceneFirmwareSupported()) {
     throw Error('This firmware cannot run layered scenes. Install scene schema 2 firmware, or select Single Effect. Nothing was sent.');
@@ -1179,7 +1179,11 @@ async function sendSettings(characteristic, live, music) {
       (wire.edits && status.error === 'scene'))) {
     if (status.error !== 'application timeout') await new Promise(resolve => setTimeout(resolve, 100));
     if (epoch === connectionEpoch && isConnected()) {
-      if (!window.queued) queuedLive = true;
+      if (!window.queued) {
+        queuedLive = true;
+        // A missing receipt may mean the strip already played the hit.
+        if (status.error !== 'application timeout') restoreHits?.(performance.now());
+      }
       window.queued = true;
       return;
     }
@@ -1197,7 +1201,7 @@ async function sendSettings(characteristic, live, music) {
   return 'Settings applied.' + (window.myData.transition && !transitions ? ' This firmware uses its default transition.' : '');
 }
 
-window.bleWrite = ({ live = false, music = false } = {}) => {
+window.bleWrite = ({ live = false, music = false, restoreHits } = {}) => {
   if (!isConnected()) return Promise.resolve(false);
   if (window.processing) {
     // Keep the newest state, but don't let a music tick cancel a queued preset fade.
@@ -1214,7 +1218,7 @@ window.bleWrite = ({ live = false, music = false } = {}) => {
         window.queued = false;
         if (!live || window.bleApplyStatus?.failed) setApplyStatus('Applying settings…');
         try {
-          const message = await sendSettings(characteristic, live, music);
+          const message = await sendSettings(characteristic, live, music, restoreHits);
           if (epoch !== connectionEpoch) return false;
           if (!window.queued && message !== window.bleApplyStatus?.message) setApplyStatus(message);
         } catch (error) {

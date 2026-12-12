@@ -91,6 +91,8 @@ A busy response explicitly rejects the write. In the Plasma regression, retrying
 
 Lights can recover from one busy reply, a missing receipt or an outdated scene reference during a music update. Once the Bluetooth write finishes, it sends current values in a complete command with a fresh ID. A queued preset change or Stop takes priority. A second failure appears in the controller. If the transport itself times out, Lights closes the connection so a queued restore cannot overlap the stalled write.
 
+The phone uses the same 150 ms window as the DJ for rejected attacks. In a simulated 15-LED test, the first attempt to flash Solid at 20% met a busy reply. Previously the retry sent 11% because the sound was already fading. The revised retry at 106 ms kept the 20% peak. At 206 ms the attack had expired and the current 4% went through. A missing receipt alone never replays an old attack because the strip might already have displayed it.
+
 ### How much data moves?
 
 A 12-minute two-deck recording produced 5,683 commands. Replaying exactly those changes with [compact layer updates](README.md#smaller-layer-updates) reduced the JSON payload from 1,115,046 to 451,478 bytes. All 85,245 simulated pixel colors matched. The 95th percentile fell from 312 to 125 bytes per message. A full scene still took up to 408 bytes. The busiest second contained 31 single-effect updates. Layered updates peaked at 10 per second. Bluetooth framing, confirmations and radio forwarding are outside these figures.

@@ -272,14 +272,23 @@ function applyLevel(payload, frame = mixed) {
   return output;
 }
 const idle = payload => dryScene && payload.scene ? {...payload, scene: dryScene} : payload;
+function outputFrame(now) {
+  const input = hits.read(signals, now);
+  return input === signals ? mixed : evaluateFrame(input);
+}
 window.lightsModulate = (payload, music) => {
   // A full write can move the strip away from the last sampled value.
   if (!music) {
     lastSent = '';
     sentAt = performance.now();
   }
-  return listening && send.checked && !send.disabled && !outputOff()
-    ? applyLevel(payload, music || mixed) : idle(payload);
+  if (!listening || !send.checked || send.disabled || outputOff()) return idle(payload);
+  if (music) return applyLevel(payload, music);
+  // A full write can be the retry of a rejected tick. Use the latest
+  // controls and any unplayed attack that is still in its original window.
+  const current = outputFrame(sentAt);
+  hits.consume();
+  return applyLevel(payload, current);
 };
 
 // Moving the fader is a normal live pattern edit even when music is off.
@@ -383,8 +392,7 @@ function transmit(now) {
   if (!send.checked || send.disabled || outputOff()) return;
   if (mix) hits.observe(signals, now);
   if (window.processing || window.bleConnecting || window.bleApplyStatus?.failed || now - sentAt < 100) return;
-  const input = hits.read(signals, now);
-  const frame = input === signals ? mixed : evaluateFrame(input);
+  const frame = outputFrame(now);
   const legacy = window.bleCapabilities?.live !== 1;
   const clock = sweep;
   const pace = legacy ? clock.pace(frame.pattern, now) : {pattern: frame.pattern, wait: 0};
@@ -393,11 +401,11 @@ function transmit(now) {
   // Only the physical receiver sees a held sweep or a retained attack.
   const music = pace.wait ? {...frame, pattern: pace.pattern} : frame;
   const key = JSON.stringify([music.brightness, music.pattern]);
-  hits.consume();
+  const restoreHits = hits.consume();
   if (lastSent === key) return;
   lastSent = key;
   sentAt = now;
-  const task = window.bleWrite({live: true, music});
+  const task = window.bleWrite({live: true, music, restoreHits});
   if (legacy) task.then(ok => { if (ok) clock.applied(pace.pattern, performance.now()); });
 }
 
